@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Credenciales
+.env
+.env.*
+!.env.example
+.pgpass
+# Datos
+/data/
+/sql/
+# bd
+*.dump
+*.backup
+
+# otros
+.DS_Store
+Thumbs.db
