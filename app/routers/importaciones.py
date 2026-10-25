@@ -11,7 +11,7 @@ from app.core.permissions import Permiso
 ROOT = Path(__file__).resolve().parents[2]
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from importar_inegi_2020 import import_data
+from scripts.importar_inegi_2020 import import_data
 
 router = APIRouter(
     prefix="/api/admin",
