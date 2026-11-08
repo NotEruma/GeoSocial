@@ -23,3 +23,4 @@ websockets==17.2
 pwdlib[argon2]
 PyJWT
 email-validator
+pyshp

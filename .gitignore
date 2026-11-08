@@ -13,10 +13,12 @@ __pycache__/
 # Datos
 /data/
 /sql/
+data
+cartografia
+/cartografia
 # bd
 *.dump
 *.backup
-
 # otros
 .DS_Store
 Thumbs.db

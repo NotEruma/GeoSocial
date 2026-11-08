@@ -1,0 +1,119 @@
+:root {
+  --gs-primary: #2FA8A1;
+  --gs-primary-dark: #238B86;
+  --gs-primary-light: #5FC7C1;
+  --gs-background: #F5F7F8;
+  --gs-text: #1F2933;
+  --gs-muted: #52606D;
+  --gs-border: #D9E1E3;
+}
+
+/* La ventana es una superposición, no una sección del flujo de la página. */
+.gs-access-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(18, 39, 44, .64);
+}
+.gs-access-overlay[hidden], .gs-login-message[hidden] { display: none !important; }
+.gs-access-modal {
+  width: min(100%, 820px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  border: 4px solid var(--gs-primary);
+  border-radius: 20px;
+  background: #fff;
+  padding: 36px 32px;
+  box-shadow: 0 24px 75px rgba(0,0,0,.25);
+}
+.gs-access-content {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 38px minmax(0,1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.gs-access-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.gs-access-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--gs-text);
+}
+.gs-access-illustration { width: 115px; height: 115px; flex: none; margin: 4px 0; }
+.gs-access-illustration svg { display: block; width: 100%; height: 100%; }
+.gs-login-form { width: 100%; max-width: 285px; display: flex; flex-direction: column; gap: 13px; align-items: stretch; }
+.gs-login-form input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding: 13px 15px;
+  border: 1px solid var(--gs-border);
+  border-radius: 10px;
+  background: var(--gs-background);
+  color: var(--gs-text);
+  font: inherit;
+}
+.gs-login-form input:focus-visible { outline: 3px solid rgba(47,168,161,.22); border-color: var(--gs-primary-dark); }
+.gs-login-form input::placeholder { color: var(--gs-muted); }
+.gs-recovery {
+  align-self: flex-end;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--gs-primary-dark);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.gs-recovery:disabled { opacity: .65; cursor: not-allowed; }
+.gs-button {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 285px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+.gs-button-primary { background: var(--gs-primary); color: #fff; border: 2px solid var(--gs-primary); }
+.gs-button-primary:hover { background: var(--gs-primary-dark); border-color: var(--gs-primary-dark); }
+.gs-button-secondary { background: #fff; color: var(--gs-primary-dark); border: 2px solid var(--gs-primary); }
+.gs-button-secondary:hover { background: #E5F7F5; }
+.gs-button:focus-visible { outline: 3px solid var(--gs-primary-light); outline-offset: 2px; }
+.gs-button:disabled { opacity: .65; cursor: progress; }
+.gs-guest-description { margin: 0; max-width: 260px; color: var(--gs-muted); font-size: 14px; line-height: 1.6; }
+.gs-guest-column .gs-button { margin-top: auto; }
+.gs-access-divider { position: relative; display: flex; justify-content: center; align-items: center; }
+.gs-access-divider::before { content: ''; position: absolute; inset: 0 auto; width: 1px; background: var(--gs-border); }
+.gs-access-divider span { position: relative; padding: 12px 0; background: white; color: var(--gs-text); font-weight: 700; font-size: 18px; }
+.gs-login-message { margin: 0; padding: 9px 11px; border-radius: 8px; background: #FFF1F0; color: #A52424; font-size: 13px; }
+.gs-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 650px) {
+  .gs-access-overlay { padding: 12px; }
+  .gs-access-modal { max-height: calc(100vh - 24px); padding: 24px 18px; border-width: 3px; }
+  .gs-access-content { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .gs-access-title { font-size: 20px; }
+  .gs-access-illustration { width: 90px; height: 90px; }
+  .gs-access-divider { height: 28px; }
+  .gs-access-divider::before { inset: 50% 0 auto; height: 1px; width: auto; }
+  .gs-access-divider span { padding: 0 16px; }
+  .gs-guest-column .gs-button { margin-top: 0; }
+}
