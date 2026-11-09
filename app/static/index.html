@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="/static/css/acceso.css">
   <link rel="stylesheet" href="/static/css/mapa.css">
+  <link rel="stylesheet" href="/static/css/header.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <style>
 body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}header{background:#103d48;color:white;padding:24px 5vw}header h1{margin:0 0 5px;font-size:27px}.wrap{max-width:1150px;margin:25px auto;padding:0 20px}.box{background:#fff;border:1px solid #dde5eb;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 7px #18263808}h2{margin:0 0 16px;font-size:18px}button{background:#087a74;border:0;border-radius:7px;color:white;padding:10px 15px;cursor:pointer}button:hover{background:#065d59}select,input{padding:9px;border:1px solid #c8d4dc;border-radius:7px;max-width:100%}label{display:block;margin-bottom:6px;font-weight:600} .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end} .filters>div{min-width:180px}.muted{color:#586a78}.ok{color:#096b48}.err{color:#ad3333}.table-container{overflow:auto}table{border-collapse:collapse;width:100%;min-width:610px}td,th{text-align:left;padding:9px 12px;border-bottom:1px solid #e5eaf0}th{background:#eaf2f4}code{background:#edf1f5;padding:2px 5px;border-radius:3px}.cards{display:flex;gap:12px;flex-wrap:wrap}.card{background:#eaf5f3;padding:12px 18px;border-radius:10px} .card b{display:block;font-size:22px}#mapnotice{padding:16px;border:1px dashed #b8c8cf;border-radius:7px}
   [hidden] { display:none !important; }
@@ -51,13 +54,11 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
        </button>
       </form>
      </div>
-     <!-- SEPARADOR -->
      <div aria-hidden="true" class="gs-access-divider">
       <span>
        O
       </span>
      </div>
-     <!-- ACCESO COMO INVITADO -->
      <div class="gs-access-column gs-guest-column">
       <h2 class="gs-access-title">
        Continuar como invitado
@@ -87,199 +88,326 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
     </div>
    </section>
   </div>
-  <header>
-   <h1>
-    GeoSocial
-   </h1>
-   <div>
-    Panel local de integraci&oacute;n &middot; Coatzacoalcos &middot; Censo 2020
-   </div>
-   <div class="gs-session-controls">
-    <span id="sessionState">
-     Sin sesi&oacute;n
-    </span>
-    <button id="changeAccessBtn" type="button">
-     Cambiar acceso
+<header class="gs-header">
+  <div class="gs-header-brand">
+    <div class="gs-brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21V6Z"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M9 3V18M15 6V21"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+      </svg>
+    </div>
+    <h1>GeoSocial</h1>
+  </div>
+  <div class="gs-user-container">
+    <button
+      id="userMenuButton"
+      class="gs-user-button"
+      type="button"
+      aria-label="Opciones de usuario"
+      aria-expanded="false"
+      aria-controls="userMenu"
+    >
+      <span class="gs-user-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle
+            cx="12" cy="8" r="4"
+            stroke="currentColor"
+            stroke-width="1.8"
+          />
+          <path
+            d="M4 21C4 16.6 7.6 14 12 14S20 16.6 20 21"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </span>
+      <span id="sessionState" class="gs-user-name">
+        Invitado
+      </span>
     </button>
-   </div>
-  </header>
-  <main class="wrap">
-   <section class="gs-map-section">
-    <div class="gs-map-header">
-     <h2>
-      Mapa de vulnerabilidad social
-     </h2>
-     <div class="gs-map-filters">
-      <select id="mapNivel">
-       <option value="ageb">
-        AGEB urbana
-       </option>
-       <option value="manzana">
-        Manzana
-       </option>
-      </select>
-      <select id="mapIndicador">
-       <option value="pobtot">
-        Poblaci&oacute;n total
-       </option>
-       <option value="p_60ymas">
-        Personas de 60 a&ntilde;os y m&aacute;s
-       </option>
-       <option value="psinder">
-        Sin afiliaci&oacute;n a salud
-       </option>
-       <option value="vph_nodren">
-        Viviendas sin drenaje
-       </option>
-      </select>
-     </div>
-    </div>
-    <div id="geosocialMap">
-    </div>
-    <p id="mapStatus" role="status">
-     Preparando mapa...
-    </p>
-   </section>
-   <section class="box">
-    <h2>
-     1. Estado de PostgreSQL
-    </h2>
-    <button id="healthBtn">
-     Comprobar conexi&oacute;n
-    </button>
-    <p class="muted" id="health">
-     Sin comprobar
-    </p>
-    <div class="cards" id="stats">
-    </div>
-   </section>
-   <section class="box" hidden="" id="adminImportSection">
-    <h2>
-     2. Importar INEGI 2020
-    </h2>
-    <p class="muted">
-     Importa el CSV seleccionado que est&aacute; en
-     <code>
-      data/
-     </code>
-     . Puedes repetir la operaci&oacute;n: actualiza las filas existentes.
-    </p>
-    <div class="filters">
-     <p class="muted">
-      Funci&oacute;n exclusiva para administradores autenticados.
-     </p>
-     <button id="importBtn" type="button">
-      Importar 3,466 registros
-     </button>
-    </div>
-    <p class="muted" id="importState">
-     Disponible solo para administradores.
-    </p>
-   </section>
-   <section class="box">
-    <h2>
-     3. Explorar datos estad&iacute;sticos
-    </h2>
-    <div class="filters">
-     <div>
-      <label for="nivel">
-       Escala
-      </label>
-      <select id="nivel">
-       <option value="ageb">
-        AGEB
-       </option>
-       <option value="manzana">
-        Manzana
-       </option>
-       <option value="localidad">
-        Localidad
-       </option>
-      </select>
-     </div>
-     <div>
-      <label for="indicador">
-       Indicador
-      </label>
-      <select id="indicador">
-      </select>
-     </div>
-     <div>
-      <label for="anio">
-       A&ntilde;o
-      </label>
-      <input id="anio" max="2100" min="1900" type="number" value="2020"/>
-     </div>
-     <div>
-      <button id="queryBtn">
-       Consultar
+    <div id="userMenu" class="gs-user-menu" hidden>
+      <div class="gs-user-details">
+        <strong id="userMenuName">Invitado</strong>
+        <span id="userEmail">Invitado</span>
+      </div>
+      <div class="gs-user-divider"></div>
+      <button
+        id="changeAccessBtn"
+        class="gs-logout-button"
+        type="button"
+      >
+        <span aria-hidden="true">↪</span>
+        Cerrar sesión
       </button>
-     </div>
     </div>
-    <p class="muted" id="queryStatus">
-    </p>
-    <div class="table-container">
-     <table>
-      <thead>
-       <tr>
-        <th>
-         CVEGEO
-        </th>
-        <th>
-         Nivel
-        </th>
-        <th>
-         Valor
-        </th>
-        <th>
-         Estado especial
-        </th>
-        <th>
-         Geometr&iacute;a
-        </th>
-       </tr>
-      </thead>
-      <tbody id="rows">
-      </tbody>
-     </table>
+  </div>
+</header>
+  
+<main class="gs-main">
+
+<section
+  id="view-mapa"
+  class="gs-view gs-view-map"
+  data-panel="mapa"
+>
+  <div class="gs-map-section">
+
+    <div id="geosocialMap"></div>
+
+    <!-- Controles flotantes sobre el mapa -->
+    <div class="gs-map-overlay-top">
+      <div class="gs-map-filters">
+        <select id="mapNivel" aria-label="Nivel geográfico">
+          <option value="ageb">AGEB urbana</option>
+          <option value="manzana">Manzana</option>
+        </select>
+
+        <select id="mapIndicador" aria-label="Indicador">
+          <option value="pobtot">Población total</option>
+          <option value="p_60ymas">Personas de 60 años y más</option>
+          <option value="psinder">Sin afiliación a salud</option>
+          <option value="vph_nodren">Viviendas sin drenaje</option>
+        </select>
+      </div>
     </div>
-   </section>
-   <section class="box">
-    <h2>
-     4. Preparaci&oacute;n del mapa
-    </h2>
-    <p>
-     El endpoint
-     <code>
-      /api/mapa
-     </code>
-     entrega GeoJSON cuando ya existan pol&iacute;gonos en PostGIS.
-    </p>
-    <div id="mapnotice">
-     Las geometr&iacute;as de AGEB y manzana ya est&aacute;n cargadas en PostGIS. El visor se encuentra arriba.
+
+<p id="mapStatus" class="gs-visually-hidden" role="status"></p>
+
+  </div>
+</section>
+
+  <section
+    id="view-dashboard"
+    class="gs-view gs-view-content"
+    data-panel="dashboard"
+    hidden
+  >
+    <div class="gs-placeholder">
+      <div class="gs-placeholder-symbol">▥</div>
+      <h2>Dashboard</h2>
+      <p>
+        Aquí mostraremos gráficos, estadísticas
+        y comparaciones de indicadores sociales.
+      </p>
+      <span>Sección en desarrollo</span>
     </div>
-   </section>
-   <section class="box">
-    <h2>
-     5. API
-    </h2>
-    <p>
-     Documentaci&oacute;n interactiva en
-     <a href="/docs">
-      /docs
-     </a>
-     ; tambi&eacute;n puedes probar
-     <a href="/api/resumen">
-      /api/resumen
-     </a>
-     y
-     <a href="/api/indicadores">
-      /api/indicadores
-     </a>
-     .
+  </section>
+
+  <section
+    id="view-tablas"
+    class="gs-view gs-view-content"
+    data-panel="tablas"
+    hidden
+  >
+    <h2>Tablas de datos</h2>
+    <p class="muted">
+      Consulta los registros censales almacenados
+      en GeoSocial.
     </p>
-   </section>
-  </main>
+
+    <div class="box">
+      <div class="filters">
+        <div>
+          <label for="nivel">Nivel geográfico</label>
+          <select id="nivel">
+            <option value="ageb">AGEB</option>
+            <option value="manzana">Manzana</option>
+            <option value="localidad">Localidad</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="indicador">Indicador</label>
+          <select id="indicador"></select>
+        </div>
+
+        <div>
+          <label for="anio">Año</label>
+          <input
+            id="anio"
+            type="number"
+            value="2020"
+            min="1900"
+            max="2100"
+          >
+        </div>
+
+        <button id="queryBtn" type="button">
+          Consultar
+        </button>
+      </div>
+
+      <p id="queryStatus" class="muted"></p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>CVEGEO</th>
+              <th>Nivel</th>
+              <th>Valor</th>
+              <th>Estado especial</th>
+              <th>Geometría</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section
+    id="view-carga"
+    class="gs-view gs-view-content"
+    data-panel="carga"
+    hidden
+  >
+    <h2>Gestión de datos</h2>
+    <p class="muted">
+      Importación y actualización de conjuntos de datos.
+    </p>
+
+    <div id="adminImportSection" hidden>
+      <div class="box">
+        <h3>Importar INEGI 2020</h3>
+        <p class="muted">
+          Carga los datos censales del archivo
+          preparado en la carpeta data/.
+        </p>
+
+        <button id="importBtn" type="button">
+          Importar datos censales
+        </button>
+
+        <p id="importState" class="muted"></p>
+      </div>
+
+      <div class="box">
+        <h3>Cartografía</h3>
+        <p class="muted">
+          Próximamente podrás validar e importar
+          geometrías desde esta sección.
+        </p>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Estado de la base de datos</h3>
+
+      <button id="healthBtn" type="button">
+        Comprobar conexión
+      </button>
+
+      <p id="health" class="muted">
+        Sin comprobar
+      </p>
+
+      <div id="stats" class="cards"></div>
+      <p id="mapnotice" class="muted"></p>
+    </div>
+  </section>
+
+  <section
+    id="view-usuario"
+    class="gs-view gs-view-content"
+    data-panel="usuario"
+    hidden
+  >
+    <h2>Mi perfil</h2>
+
+    <div class="box gs-profile-card">
+      <div class="gs-profile-avatar" aria-hidden="true">◉</div>
+
+      <div>
+        <h3 id="profileName">Invitado</h3>
+        <p id="profileEmail" class="muted">Invitado</p>
+        <p id="profileRole" class="muted">
+          Acceso como invitado
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section
+    id="view-gestion"
+    class="gs-view gs-view-content"
+    data-panel="gestion"
+    hidden
+  >
+    <div class="gs-placeholder">
+      <div class="gs-placeholder-symbol">♙</div>
+      <h2>Gestión de usuarios</h2>
+      <p>
+        Aquí agregaremos la administración de cuentas,
+        roles, permisos y estados de usuarios.
+      </p>
+      <span>Sección en desarrollo</span>
+    </div>
+  </section>
+
+</main>
+
+<nav class="gs-bottom-nav" aria-label="Navegación principal">
+
+  <button class="gs-nav-item active"
+          data-view="mapa"
+          type="button"
+          aria-current="page">
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="map"></i></span>
+    <span>Mapa</span>
+  </button>
+
+  <button class="gs-nav-item"
+          data-view="dashboard"
+          type="button">
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="chart-no-axes-column"></i></span>
+    <span>Dashboard</span>
+  </button>
+
+  <button class="gs-nav-item"
+          data-view="tablas"
+          type="button">
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="table-2"></i></span>
+    <span>Tablas</span>
+  </button>
+
+  <button class="gs-nav-item"
+          data-view="carga"
+          data-admin-only
+          type="button"
+          hidden>
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="database"></i></span>
+    <span>Datos</span>
+  </button>
+
+  <button class="gs-nav-item"
+          data-view="usuario"
+          type="button">
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="user-round"></i></span>
+    <span>Usuario</span>
+  </button>
+
+  <button class="gs-nav-item"
+          data-view="gestion"
+          data-admin-only
+          type="button"
+          hidden>
+    <span class="gs-nav-symbol" aria-hidden="true"><i data-lucide="settings"></i></span>
+    <span>Gestión</span>
+  </button>
+
+</nav>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
   </script>
   <script defer="" src="/static/js/mapa.js">
@@ -288,10 +416,21 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
   </script>
   <script defer="" src="/static/js/panel.js">
   </script>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/js/acceso.js" defer></script>
+<script src="/static/js/header.js" defer></script>
+<script src="/static/js/navegacion.js" defer></script>
 <script src="/static/js/panel.js" defer></script>
 <script src="/static/js/mapa.js" defer></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+});
+</script>
 
  </body>
 </html>

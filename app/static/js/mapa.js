@@ -14,6 +14,10 @@ document.addEventListener("DOMContentLoaded", () => {
         12
     );
 
+    document.addEventListener("geosocial:mapa-visible", () => {
+        mapa.invalidateSize();
+    });
+
     L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {

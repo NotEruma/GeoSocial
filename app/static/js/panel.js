@@ -1,14 +1,10 @@
-
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
   const $ = selector => document.querySelector(selector);
 
   const adminSection = $("#adminImportSection");
-  const sessionState = $("#sessionState");
   const mapNotice = $("#mapnotice");
-
-  // Solicitudes a FastAPI
   const get = async (url, options) => {
     const response = await fetch(url, options);
     const body = await response.json();
@@ -26,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return body;
   };
 
-  // Estado de PostgreSQL
   async function salud() {
     try {
       const data = await get("/api/salud");
@@ -124,13 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#healthBtn").addEventListener("click", salud);
   $("#queryBtn").addEventListener("click", consulta);
 
-  // Cambiar entre sesión autenticada e invitado
-  $("#changeAccessBtn").addEventListener("click", () => {
-    window.GeoSocialSesion?.salir();
-    window.GeoSocialSesion?.mostrarAcceso?.();
-  });
-
-  // Actualizar interfaz según el rol
   document.addEventListener("geosocial:sesion", event => {
     const { modo, usuario } = event.detail;
 
@@ -139,16 +127,8 @@ document.addEventListener("DOMContentLoaded", () => {
       usuario?.rol === "administrador";
 
     adminSection.hidden = !admin;
-
-    sessionState.textContent =
-      modo === "autenticado"
-        ? `${usuario.nombre} · ${usuario.rol}`
-        : modo === "invitado"
-          ? "Acceso como invitado"
-          : "Sin sesión";
   });
 
-  // Importación exclusiva del administrador
   $("#importBtn").addEventListener("click", async () => {
     const token = window.GeoSocialSesion?.token();
 

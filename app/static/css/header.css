@@ -1,0 +1,206 @@
+.gs-header {
+    height: 76px;
+    padding: 0 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    background: #176E6A;
+    color: #FFFFFF;
+    box-sizing: border-box;
+
+    position: relative;
+    z-index: 500;
+}
+
+/* Nombre e identidad */
+.gs-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.gs-header-brand h1 {
+    margin: 0;
+    color: #FFFFFF;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.gs-brand-icon {
+    width: 37px;
+    height: 37px;
+
+    display: grid;
+    place-items: center;
+
+    background: rgba(255, 255, 255, 0.13);
+    border-radius: 10px;
+}
+
+.gs-brand-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.gs-user-container {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.gs-user-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+
+    min-width: 110px;
+    height: 70px;
+    padding: 5px 12px;
+
+    background: transparent;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+
+    cursor: pointer;
+    font-family: inherit;
+
+    transition: background 0.2s;
+}
+
+.gs-user-button:hover,
+.gs-user-button[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.13);
+}
+
+.gs-user-button:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+}
+
+/* Avatar */
+.gs-user-avatar {
+    width: 30px;
+    height: 30px;
+}
+
+.gs-user-avatar svg {
+    width: 100%;
+    height: 100%;
+}
+
+.gs-user-name {
+    font-size: 12px;
+    font-weight: 600;
+    max-width: 160px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gs-user-menu {
+    position: absolute;
+    top: calc(100% - 2px);
+    right: 0;
+
+    width: 245px;
+    padding: 12px;
+
+    background: #FFFFFF;
+    color: #1F2933;
+
+    border: 1px solid #D9E1E3;
+    border-radius: 12px;
+
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    z-index: 600;
+}
+
+.gs-user-menu[hidden] {
+    display: none !important;
+}
+
+.gs-user-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 8px;
+}
+
+.gs-user-details strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.gs-user-details span {
+    color: #52606D;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.gs-user-divider {
+    height: 1px;
+    background: #D9E1E3;
+    margin: 8px 0;
+}
+
+.gs-logout-button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 11px;
+    border: none;
+    border-radius: 8px;
+
+    color: #9C3030;
+    background: transparent;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.gs-logout-button:hover {
+    background: #FFF1F0;
+}
+
+.gs-logout-button:focus-visible {
+    outline: 2px solid #238B86;
+    outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+    .gs-header {
+        height: 68px;
+        padding: 0 16px;
+    }
+
+    .gs-header-brand h1 {
+        font-size: 21px;
+    }
+
+    .gs-user-button {
+        min-width: 75px;
+        padding: 4px 7px;
+    }
+
+    .gs-user-name {
+        max-width: 95px;
+        font-size: 11px;
+    }
+
+    .gs-user-menu {
+        width: min(245px, calc(100vw - 32px));
+    }
+}
