@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from app.core.database import connect
 from app.core.indicadores import INDICADORES
+from app.core.cobertura import PREFIJOS_LOCALIDADES
 
 router = APIRouter(
     prefix="/api/territorios",
@@ -41,19 +42,20 @@ def consultar_territorios(
             ON cd.id = dc.conjunto_datos_id
         WHERE ug.tipo = %s
           AND cd.anio_referencia = %s
-          AND ug.cvegeo LIKE '300390001%%'
+          AND LEFT(ug.cvegeo, 9) = ANY(%s)
         ORDER BY ug.cvegeo
         LIMIT %s OFFSET %s
     """
 
     with connect() as conn:
-        with conn.cursor() as cur:
+        with conn.cursor() as cur: 
             cur.execute(
                 consulta,
                 (
                     columna.upper(),
                     nivel,
                     anio,
+                    list(PREFIJOS_LOCALIDADES),
                     limit,
                     offset
                 )

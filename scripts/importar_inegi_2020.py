@@ -24,6 +24,12 @@ COLUMNS = [
  'PRO_OCUP_C','VPH_SINCINT','VPH_INTER'
 ]
 IDENTIFIERS = ['ENTIDAD','MUN','LOC','AGEB','MZA']
+LOCALIDADES_URBANAS = {'0001','0021','0043','0142','0147','0170','0178'}
+NOMBRES_LOCALIDADES = {
+    '0001': 'Coatzacoalcos', '0021': 'Allende', '0043': 'Mundo Nuevo',
+    '0142': 'Lomas de Barrillas', '0147': 'Fraccionamiento Ciudad Olmeca',
+    '0170': 'Puerto Esmeralda', '0178': 'Villa San Martín',
+}
 DATASET = 'Principales resultados por AGEB y manzana urbana 2020 (GeoSocial: seleccion Coatzacoalcos)'
 VERSION = 'INEGI-2020-seleccion-v1'
 
@@ -49,8 +55,8 @@ def parse_csv(path):
         if missing:
             raise ValueError('Columnas ausentes: ' + ', '.join(sorted(missing)))
         for line, raw in enumerate(reader, start=2):
-            if (raw['ENTIDAD'],raw['MUN'],raw['LOC']) != ('30','039','0001'):
-                raise ValueError(f'Linea {line}: territorio fuera de Coatzacoalcos 300390001')
+            if (raw['ENTIDAD'],raw['MUN']) != ('30','039') or raw['LOC'] not in LOCALIDADES_URBANAS:
+                raise ValueError(f'Linea {line}: localidad fuera del alcance urbano de Coatzacoalcos')
             ent,mun,loc,ageb,mza = (raw[k].strip() for k in IDENTIFIERS)
             if (len(ent),len(mun),len(loc),len(ageb),len(mza)) != (2,3,4,4,3):
                 raise ValueError(f'Linea {line}: longitud incorrecta de clave geoestadistica')
@@ -81,7 +87,7 @@ def parse_csv(path):
                     if not d.is_finite():
                         raise ValueError(f'Linea {line}: {code} no finito')
                     vals[code.lower()]=d
-            rows.append((level,geo,ageb,mza,parent,vals,specials))
+            rows.append((loc,level,geo,ageb,mza,parent,vals,specials))
             levels[level]+=1
     if not rows:
         raise ValueError('CSV vacio')
@@ -93,7 +99,7 @@ def one_id(cur,sql,params):
     return cur.fetchone()[0]
 
 
-def import_data(dsn,csv_path,original_path=None):
+def import_data(dsn,csv_path,original_path=None,original_filename=None):
     try:
         import psycopg
         from psycopg.types.json import Jsonb
@@ -101,17 +107,13 @@ def import_data(dsn,csv_path,original_path=None):
         raise SystemExit("Falta psycopg. Instala con: pip install 'psycopg[binary]>=3.1'") from exc
 
     rows,levels,specials=parse_csv(csv_path)
-    fingerprint=sha256_file(csv_path)
+    fingerprint=sha256_file(original_path or csv_path)
     # Nombre del archivo original (no implica que el checksum pertenezca a ese original).
-    origin_name = original_path.name if original_path else csv_path.name
+    origin_name = original_filename or (original_path.name if original_path else csv_path.name)
     print('Archivo validado:',csv_path)
     print('Registros:',len(rows),'Distribucion:',dict(levels),'Marcadores:',dict(specials))
 
     with psycopg.connect(dsn) as conn:
-        with conn.cursor() as diagnostic_cur:
-            diagnostic_cur.execute("SELECT current_database(), current_schema(), current_user, inet_server_addr()::text, inet_server_port()")
-            print('CONEXION (BD, esquema, usuario, host, puerto):', diagnostic_cur.fetchone(), flush=True)
-        conn.commit()
         with conn.transaction():
             with conn.cursor() as cur:
                 entity_id=one_id(cur,"""
@@ -126,12 +128,14 @@ def import_data(dsn,csv_path,original_path=None):
                     ON CONFLICT(entidad_id,cve_mun) DO UPDATE SET nombre=EXCLUDED.nombre
                     RETURNING id
                 """,(entity_id,))
-                loc_id=one_id(cur,"""
-                    INSERT INTO localidad (municipio_id,cve_loc,nombre)
-                    VALUES (%s,'0001','Coatzacoalcos')
-                    ON CONFLICT(municipio_id,cve_loc) DO UPDATE SET nombre=EXCLUDED.nombre
-                    RETURNING id
-                """,(mun_id,))
+                localidad_ids={}
+                for loc in sorted({row[0] for row in rows}):
+                    localidad_ids[loc]=one_id(cur,"""
+                        INSERT INTO localidad (municipio_id,cve_loc,nombre)
+                        VALUES (%s,%s,%s)
+                        ON CONFLICT(municipio_id,cve_loc) DO UPDATE SET nombre=EXCLUDED.nombre
+                        RETURNING id
+                    """,(mun_id,loc,NOMBRES_LOCALIDADES[loc]))
                 cur.execute("SELECT id FROM fuente WHERE siglas='INEGI'")
                 source_row = cur.fetchone()
                 if source_row is None:
@@ -150,7 +154,7 @@ def import_data(dsn,csv_path,original_path=None):
 
                 ids={}
                 for level in ('localidad','ageb','manzana'):
-                    for lev,geo,ageb,mza,parent,vals,special in rows:
+                    for localidad,lev,geo,ageb,mza,parent,vals,special in rows:
                         if lev != level: continue
                         parent_id=ids.get(parent) if parent else None
                         if parent is not None and parent_id is None:
@@ -162,7 +166,7 @@ def import_data(dsn,csv_path,original_path=None):
                             ON CONFLICT(tipo,cvegeo,anio_marco)
                             DO UPDATE SET unidad_padre_id=EXCLUDED.unidad_padre_id
                             RETURNING id
-                        """,(loc_id,parent_id,level,geo,
+                        """,(localidad_ids[localidad],parent_id,level,geo,
                               ageb if level != 'localidad' else None,
                               mza if level == 'manzana' else None))
                         ids[geo]=unit_id
@@ -176,33 +180,16 @@ def import_data(dsn,csv_path,original_path=None):
                     VALUES ({val_sql})
                     ON CONFLICT(unidad_geografica_id,conjunto_datos_id)
                     DO UPDATE SET {updates},estados_especiales=EXCLUDED.estados_especiales'''
-                for level,geo,ageb,mza,parent,vals,special in rows:
+                for localidad,level,geo,ageb,mza,parent,vals,special in rows:
                     parameters=[ids[geo],dataset_id]+[vals[code] for code in numeric_columns]+[Jsonb(special)]
                     cur.execute(statement,parameters)
                 cur.execute('''INSERT INTO importacion
                     (conjunto_datos_id,fin,estado,filas_leidas,filas_importadas,detalle)
                     VALUES (%s,now(),'completada',%s,%s,%s)''',
-                    (dataset_id,len(rows),len(rows),'Importacion reproducible de CSV seleccionado; hash SHA-256 del archivo seleccionado: '+fingerprint))
-        # Confirma la transacción de forma explícita antes de comprobar la persistencia.
-        conn.commit()
-        with conn.cursor() as verify_cur:
-            verify_cur.execute("SELECT COUNT(*) FROM datos_censales WHERE conjunto_datos_id=%s", (dataset_id,))
-            count = verify_cur.fetchone()[0]
-            print(f'VERIFICACION EN LA CONEXION: {count} filas de datos_censales para conjunto_id={dataset_id}', flush=True)
-            if count != len(rows):
-                raise RuntimeError(f'La base contiene {count} filas, pero el CSV tiene {len(rows)}')
-        conn.commit()
-    # Segunda conexion independiente confirma que los datos son visibles tras commit.
-    with psycopg.connect(dsn) as check_conn:
-        with check_conn.cursor() as check_cur:
-            check_cur.execute("SELECT COUNT(*) FROM datos_censales WHERE conjunto_datos_id=%s", (dataset_id,))
-            persisted = check_cur.fetchone()[0]
-            check_cur.execute('SELECT current_database(), current_schema()')
-            db_identity = check_cur.fetchone()
-    if persisted != len(rows):
-        raise RuntimeError(f'Error de persistencia: {persisted} filas visibles en otra conexion, esperadas {len(rows)}')
-    print(f'IMPORTACION OK Y CONFIRMADA: {persisted} filas en base={db_identity[0]}, esquema={db_identity[1]}, conjunto_datos_id={dataset_id}')
-    print('Geometrias todavia NULL; importar cartografia 2020 en un paso separado.')
+                    (dataset_id,len(rows),len(rows),'Importación reproducible de CSV seleccionado. SHA-256 de archivo fuente (original, si se proporcionó): '+fingerprint))
+        # Se confirma la transacción al salir del contexto.
+    print(f'IMPORTACION OK: {len(rows)} filas procesadas; conjunto_datos_id={dataset_id}')
+    return {'conjunto_datos_id': dataset_id, 'filas_importadas': len(rows), 'niveles': dict(levels)}
 
 
 def main():

@@ -71,7 +71,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Consultar AGEB, manzanas e indicadores
   async function consulta() {
     const params = new URLSearchParams({
       nivel: $("#nivel").value,
@@ -115,7 +114,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Botones de consultas
   $("#healthBtn").addEventListener("click", salud);
   $("#queryBtn").addEventListener("click", consulta);
 
@@ -129,53 +127,6 @@ document.addEventListener("DOMContentLoaded", () => {
     adminSection.hidden = !admin;
   });
 
-  $("#importBtn").addEventListener("click", async () => {
-    const token = window.GeoSocialSesion?.token();
-
-    if (!token) return;
-
-    if (!confirm(
-      "¿Confirmas actualizar los datos censales de 2020?"
-    )) {
-      return;
-    }
-
-    const button = $("#importBtn");
-    button.disabled = true;
-
-    $("#importState").textContent = "Importando…";
-
-    try {
-      const result = await get(
-        "/api/admin/importar-inegi",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            confirmar: true
-          })
-        }
-      );
-
-      $("#importState").textContent = result.mensaje;
-      $("#importState").className = "ok";
-
-      await salud();
-      await consulta();
-
-    } catch (e) {
-      $("#importState").textContent = e.message;
-      $("#importState").className = "err";
-
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  // Inicializar el panel
   (async () => {
     try {
       const indicators = await get("/api/indicadores");

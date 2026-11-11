@@ -12,6 +12,7 @@ from app.routers import (
     indicadores,
     resumen,
     usuarios,
+    datos,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,7 @@ app.include_router(mapas.router)
 app.include_router(importaciones.router)
 app.include_router(indicadores.router)
 app.include_router(resumen.router)
-
+app.include_router(datos.router)
 app.include_router(usuarios.router)
 app.include_router(usuarios.admin_router)
 

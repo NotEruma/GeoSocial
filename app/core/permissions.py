@@ -10,14 +10,11 @@ class Permiso(str, Enum):
     MAPAS_CONSULTAR = "mapas.consultar"
     INDICADORES_CONSULTAR = "indicadores.consultar"
     ESTADISTICAS_CONSULTAR = "estadisticas.consultar"
-
-    # Gestión de datos
+    DATOS_ELIMINAR = "datos.eliminar"
     DATOS_IMPORTAR = "datos.importar"
 
-    # Administración
     USUARIOS_GESTIONAR = "usuarios.gestionar"
 
-# Configuración inicial, modificable posteriormente
 PERMISOS_POR_ROL = {
     Rol.INVITADO: {
         Permiso.MAPAS_CONSULTAR,

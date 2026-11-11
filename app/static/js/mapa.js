@@ -1,4 +1,3 @@
-
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -28,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let capaActual = null;
     let solicitudActual = null;
+    let nivelAnterior = null;
 
     function obtenerColor(valor, maximo) {
         if (valor === null || valor === undefined) {
@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 nivel,
                 indicador,
                 anio: "2020",
-                limit: "5000"
+                limit: "10000"
             });
 
             const response = await fetch(
@@ -117,12 +117,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }).addTo(mapa);
 
-            if (features.length > 0) {
-                mapa.fitBounds(
-                    capaActual.getBounds(),
-                    { padding: [20, 20] }
-                );
+            if (
+                capaActual.getLayers().length > 0 &&
+                nivelAnterior !== nivel
+            ) {
+                mapa.invalidateSize();
+
+                mapa.fitBounds(capaActual.getBounds(), {
+                    paddingTopLeft: [30, 80],
+                    paddingBottomRight: [30, 100],
+                    maxZoom: 13
+                });
             }
+            nivelAnterior = nivel;
 
             statusElement.textContent =
                 `${features.length} polígonos cargados (${nivel}).`;

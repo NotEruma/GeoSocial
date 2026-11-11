@@ -277,13 +277,52 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
       Importación y actualización de conjuntos de datos.
     </p>
 
-    <div id="adminImportSection" hidden>
-      <div class="box">
-        <h3>Importar INEGI 2020</h3>
+    
+<div id="adminImportSection" hidden>
+    <div class="box">
+        <h3>Importar datos censales</h3>
+
         <p class="muted">
-          Carga los datos censales del archivo
-          preparado en la carpeta data/.
+            Selecciona el CSV original del Censo INEGI 2020
+            correspondiente a Veracruz.
+            GeoSocial seleccionará automáticamente las variables
+            y localidades urbanas de Coatzacoalcos.
         </p>
+
+        <label for="archivoCenso">
+            Archivo original de INEGI (.csv)
+        </label>
+
+        <input
+            type="file"
+            id="archivoCenso"
+            accept=".csv,text/csv"
+        >
+
+        <button id="importBtn" type="button">
+            Validar e importar
+        </button>
+
+        <p id="importState" class="muted" role="status"></p>
+    </div>
+
+    <div class="box">
+        <h3>Conjuntos censales importados</h3>
+
+        <p class="muted">
+            Consulta o elimina un conjunto de datos.
+            Al eliminarlo se conservarán las geometrías
+            de PostGIS y los archivos originales.
+        </p>
+
+        <button id="actualizarConjuntos" type="button">
+            Actualizar lista
+        </button>
+
+        <div id="listaConjuntos" aria-live="polite"></div>
+    </div>
+
+</div>
 
         <button id="importBtn" type="button">
           Importar datos censales
@@ -423,6 +462,7 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
 <script src="/static/js/navegacion.js" defer></script>
 <script src="/static/js/panel.js" defer></script>
 <script src="/static/js/mapa.js" defer></script>
+<script src="/static/js/datos.js" defer></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {

@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query
 from psycopg import sql
 from app.core.database import connect
 from app.core.indicadores import INDICADORES
+from app.core.cobertura import PREFIJOS_LOCALIDADES
 
 router = APIRouter(
     prefix="/api",
@@ -16,7 +17,7 @@ def consultar_mapa(
         pattern="^(ageb|manzana)$"
     ),
     anio: int = 2020,
-    limit: int = Query(1000, ge=1, le=5000)
+    limit: int = Query(10000, ge=1, le=10000)
 ):
     if indicador not in INDICADORES:
         raise HTTPException(
@@ -38,7 +39,7 @@ def consultar_mapa(
             ON cd.id = dc.conjunto_datos_id
         WHERE ug.tipo = %s
           AND cd.anio_referencia = %s
-          AND ug.cvegeo LIKE '300390001%%'
+          AND LEFT(ug.cvegeo, 9) = ANY(%s)
           AND ug.geom IS NOT NULL
         ORDER BY ug.cvegeo
         LIMIT %s
@@ -48,7 +49,7 @@ def consultar_mapa(
 
     with connect() as conn:
         with conn.cursor() as cur:
-            cur.execute(consulta, (nivel, anio, limit))
+            cur.execute(consulta, (nivel, anio, list(PREFIJOS_LOCALIDADES), limit))
             registros = cur.fetchall()
 
     features = []

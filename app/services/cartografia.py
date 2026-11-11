@@ -5,6 +5,7 @@ from app.core.database import connect
 from pyproj import CRS, Transformer
 from shapely.geometry import shape, MultiPolygon, Polygon
 from shapely.ops import transform
+from app.core.cobertura import PREFIJOS_LOCALIDADES
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,7 +16,12 @@ CAPAS = {
     "manzana": "30m.shp",
 }
 
-PREFIJO_LOCALIDAD = "300390001"
+def pertenece_a_cobertura(cvegeo: str) -> bool:
+    clave = str(cvegeo).strip()
+    return any(
+        clave.startswith(prefijo)
+        for prefijo in PREFIJOS_LOCALIDADES
+    )
 
 class CartografiaService:
 
@@ -53,11 +59,12 @@ class CartografiaService:
                     registro["CVEGEO"]
                 ).strip()
 
-                if clave.startswith(PREFIJO_LOCALIDAD):
+                if pertenece_a_cobertura(clave):
                     claves.add(clave)
 
         return claves
 
+    
     @staticmethod
     def obtener_claves_bd(nivel: str) -> set[str]:
 
@@ -71,9 +78,12 @@ class CartografiaService:
                     SELECT cvegeo
                     FROM unidad_geografica
                     WHERE tipo = %s
-                      AND cvegeo LIKE %s
+                    AND LEFT(cvegeo, 9) = ANY(%s)
                     """,
-                    (nivel, PREFIJO_LOCALIDAD + "%")
+                    (
+                        nivel,
+                        list(PREFIJOS_LOCALIDADES)
+                    )
                 )
                 registros = cur.fetchall()
 
@@ -105,7 +115,6 @@ class CartografiaService:
 
     @classmethod
     def importar_geometrias(cls, nivel: str):
-        """Importa geometrías verificadas al PostGIS."""
 
         if nivel not in CAPAS:
             raise ValueError("Nivel geográfico no válido")

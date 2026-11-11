@@ -355,3 +355,60 @@ body {
         height: 18px;
     }
 }
+
+#archivoCenso {
+    display: block;
+    margin: 12px 0 16px;
+    max-width: 100%;
+}
+
+#listaConjuntos {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.gs-dataset-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+
+    background: #FFFFFF;
+    border: 1px solid #D9E1E3;
+    border-radius: 12px;
+}
+
+.gs-dataset-row > div {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gs-dataset-row > div > div {
+    color: #52606D;
+    font-size: 13px;
+}
+
+.gs-delete-dataset {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    color: #A52424;
+    background: #FFF1F0;
+    border: 1px solid #F2B7B3;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.gs-delete-dataset:hover {
+    background: #FFE2DF;
+}
+
+@media (max-width: 600px) {
+    .gs-dataset-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
