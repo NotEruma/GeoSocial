@@ -1,7 +1,3 @@
-"""Registra metadatos reales de los conjuntos importados; reejecutable.
-
-Invocar desde la raíz: python -m scripts.sincronizar_catalogo
-"""
 from dotenv import load_dotenv
 load_dotenv()
 from app.core.database import connect
@@ -87,7 +83,6 @@ def sincronizar():
                 cur.execute(UPSERT_INDICADOR, ('censo',c,nombre,grupo_censo(c),unidad,c))
                 indicador_id = cur.fetchone()['id']
                 for cd in conjuntos_censo:
-                    # Solo niveles que verdaderamente están importados con geometría.
                     cur.execute("""SELECT DISTINCT ug.tipo AS nivel
                         FROM public.datos_censales dc
                         JOIN public.unidad_geografica ug ON ug.id=dc.unidad_geografica_id
@@ -97,7 +92,6 @@ def sincronizar():
                         cur.execute(UPSERT_DISPONIBILIDAD,
                                     (indicador_id,cd['id'],nivel,'poligonos','importado'))
                         censales += 1
-            # Registro documental propio de EIC 2025, sin cambiar el nombre del archivo original.
             cur.execute("SELECT id FROM public.fuente WHERE siglas='INEGI' LIMIT 1")
             fuente = cur.fetchone()
             if not fuente:
@@ -131,7 +125,6 @@ def sincronizar():
                     SET indicador_id=%s, conjunto_datos_id=%s
                     WHERE fuente='EIC 2025' AND anio=2025 AND cvegeo='30039'
                       AND clave_indicador=%s""", (iid,conjunto['id'],c))
-            # Territorio lógico para vincular posteriormente resultados normalizados.
             cur.execute("""SELECT m.id FROM public.municipio m
                 JOIN public.entidad_federativa e ON e.id=m.entidad_id
                 WHERE e.cve_ent='30' AND m.cve_mun='039' LIMIT 1""")

@@ -1,4 +1,3 @@
-/* Explorador Tablas — añade una capa nueva sin alterar los controles legacy de panel.js */
 #view-tablas.gt-explorador-activo > :not(#gsTablasExplorador) {display:none !important}
 #gsTablasExplorador {max-width:1180px;margin:0 auto;padding:18px 0 100px;color:#17343e}
 .gt-head {margin:15px 0 24px}

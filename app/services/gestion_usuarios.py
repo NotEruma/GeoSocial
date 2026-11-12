@@ -1,7 +1,5 @@
-"""Operaciones complementarias; conserva UsuarioService para login y permisos."""
 from app.core.database import connect
 from app.core.security import hash_password, verify_password
-
 
 class GestionUsuariosService:
     @staticmethod
@@ -18,7 +16,6 @@ class GestionUsuariosService:
 
     @staticmethod
     def cambiar_clave_propia(usuario_id: int, actual: str, nueva: str) -> bool:
-        # SELECT FOR UPDATE evita carreras con otra modificación de contraseña.
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(

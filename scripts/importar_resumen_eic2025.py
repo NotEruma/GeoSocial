@@ -1,14 +1,11 @@
 import argparse
 import json
 from pathlib import Path
-
 from dotenv import load_dotenv
+from app.core.database import connect
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-
-from app.core.database import connect
-
 
 def importar_resumen(ruta_archivo: Path):
     with ruta_archivo.open(
@@ -104,7 +101,6 @@ def importar_resumen(ruta_archivo: Path):
         f"Se registraron {len(indicadores)} "
         "indicadores preliminares."
     )
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

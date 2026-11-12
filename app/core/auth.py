@@ -7,7 +7,6 @@ from fastapi import Depends, HTTPException, Request, status
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-
 def obtener_usuario_actual(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(

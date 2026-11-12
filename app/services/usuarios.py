@@ -83,7 +83,6 @@ class UsuarioService:
 
     @staticmethod
     def autenticar(email: str, password: str):
-        """Comprueba las credenciales para iniciar sesión."""
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -109,7 +108,6 @@ class UsuarioService:
         ):
             return None
 
-        # Nunca devolver el hash al frontend.
         usuario.pop("password_hash", None)
 
         return usuario
@@ -138,8 +136,6 @@ class UsuarioService:
 
         with connect() as conn:
             with conn.cursor() as cur:
-                # Evita cambios simultáneos que afecten
-                # al último administrador activo.
                 cur.execute(
                     "SELECT pg_advisory_xact_lock(482910)"
                 )

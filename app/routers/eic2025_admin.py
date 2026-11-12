@@ -1,16 +1,12 @@
-"""Ruta de carga EIC 2025 protegida con el permiso actual de GeoSocial."""
 import csv
 import logging
-
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-
 from app.core.auth import requerir_permiso
 from app.core.permissions import Permiso
 from app.services.eic2025_carga import importar_csv_eic2025
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/admin/datos', tags=['Administración - EIC 2025'])
-
 
 @router.post('/eic-2025', dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))])
 def subir_eic2025(

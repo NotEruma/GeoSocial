@@ -11,8 +11,6 @@ def obtener_resumen():
 
     with connect() as conn:
         with conn.cursor() as cur:
-
-            # Registros censales por nivel geográfico
             cur.execute("""
                 SELECT
                     ug.tipo,
@@ -26,7 +24,6 @@ def obtener_resumen():
 
             niveles = cur.fetchall()
 
-            # Conjuntos de datos registrados
             cur.execute("""
                 SELECT
                     f.siglas AS fuente,

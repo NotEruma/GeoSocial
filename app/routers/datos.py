@@ -1,12 +1,11 @@
-"""Importación desde CSV original y eliminación por conjunto: solo administradores."""
 import logging
 import csv
 import os
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from psycopg.errors import ForeignKeyViolation
-
 from app.core.auth import requerir_permiso
 from app.core.permissions import Permiso
+
 from app.services.datos_inegi import (
     importar_archivo_original, listar_conjuntos_censales, eliminar_conjunto_censal,
 )
@@ -16,11 +15,9 @@ router = APIRouter(
     prefix='/api/admin/datos', tags=['Administración - Datos'],
 )
 
-
 @router.get('/conjuntos', dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))])
 def conjuntos():
     return listar_conjuntos_censales()
-
 
 @router.post('/inegi-2020', dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))])
 def subir_inegi_2020(archivo: UploadFile = File(...), confirmar: bool = Form(False)):
@@ -38,7 +35,6 @@ def subir_inegi_2020(archivo: UploadFile = File(...), confirmar: bool = Form(Fal
         raise HTTPException(500, 'No se pudo completar la importación. Revisa el servidor.') from None
     finally:
         archivo.file.close()
-
 
 @router.delete('/conjuntos/{conjunto_id}', dependencies=[Depends(requerir_permiso(Permiso.DATOS_ELIMINAR))])
 def borrar_conjunto(conjunto_id: int, confirmar: bool = Query(False)):

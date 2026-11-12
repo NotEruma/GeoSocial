@@ -1,10 +1,8 @@
-"""Catálogo de indicadores persistente; contrato compatible con mapa.js etapa 3."""
 from collections import OrderedDict
 from fastapi import APIRouter
 from app.core.database import connect
 
 router = APIRouter(prefix='/api', tags=['Catálogo de indicadores'])
-
 
 @router.get('/catalogo/indicadores')
 def catalogo_indicadores():

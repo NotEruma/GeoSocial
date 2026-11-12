@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""GeoSocial V1: importa el CSV INEGI seleccionado al esquema geosocial_v1_esquema.sql.
-
-Instalar: pip install 'psycopg[binary]>=3.1'
-Ejecutar: python importar_inegi_2020.py --csv inegi_coatzacoalcos_2020_seleccion.csv
-Requiere DATABASE_URL (PostgreSQL), o --dsn.
-"""
 import argparse
 import csv
 import hashlib
@@ -33,7 +27,6 @@ NOMBRES_LOCALIDADES = {
 DATASET = 'Principales resultados por AGEB y manzana urbana 2020 (GeoSocial: seleccion Coatzacoalcos)'
 VERSION = 'INEGI-2020-seleccion-v1'
 
-
 def sha256_file(path):
     h = hashlib.sha256()
     with path.open('rb') as fp:
@@ -41,9 +34,7 @@ def sha256_file(path):
             h.update(chunk)
     return h.hexdigest()
 
-
 def parse_csv(path):
-    """Valida el archivo completo antes de abrir una transacción de BD."""
     rows = []
     special = Counter()
     levels = Counter()
@@ -93,11 +84,9 @@ def parse_csv(path):
         raise ValueError('CSV vacio')
     return rows,levels,special
 
-
 def one_id(cur,sql,params):
     cur.execute(sql,params)
     return cur.fetchone()[0]
-
 
 def import_data(dsn,csv_path,original_path=None,original_filename=None):
     try:
@@ -190,7 +179,6 @@ def import_data(dsn,csv_path,original_path=None,original_filename=None):
         # Se confirma la transacción al salir del contexto.
     print(f'IMPORTACION OK: {len(rows)} filas procesadas; conjunto_datos_id={dataset_id}')
     return {'conjunto_datos_id': dataset_id, 'filas_importadas': len(rows), 'niveles': dict(levels)}
-
 
 def main():
     parser=argparse.ArgumentParser(description='Carga INEGI 2020 a GeoSocial PostgreSQL/PostGIS V1')

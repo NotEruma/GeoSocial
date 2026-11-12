@@ -79,7 +79,6 @@
           });
           cerrarModal();
           render("Tus datos se actualizaron correctamente.");
-          // La sesión continúa válida, pero otros módulos podrán refrescar sus datos al navegar.
         } catch (e) { aviso.textContent=e.message; guardar.disabled=false; }
       });
       card.append(form);

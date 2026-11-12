@@ -1,4 +1,3 @@
-/* Mi perfil: estilo aislado, sin interferir con Gestión de usuarios */
 #view-usuario .gs-profile-page { display:flex; justify-content:center; align-items:flex-start; min-height:calc(100vh - 200px); padding:36px 18px 115px; box-sizing:border-box; }
 #view-usuario .gs-profile-card-new { width:min(530px,100%); padding:34px 38px; border-radius:26px; background:#fff; border:1px solid #dfebed; box-shadow:0 18px 48px rgba(16,61,72,.10); text-align:center; box-sizing:border-box; }
 .gs-profile-heading .gs-profile-eyebrow { font-size:11px; font-weight:800; letter-spacing:.15em; color:#17867e; }
@@ -32,8 +31,6 @@
 .gs-profile-success {font-size:13px;color:#137d65; font-weight:700;}
 @media(max-width:550px){#view-usuario .gs-profile-card-new{padding:25px 18px;border-radius:18px}.gs-profile-stats{grid-template-columns:1fr}.gs-profile-stat{min-height:auto}.gs-profile-actions{grid-template-columns:1fr}.gs-profile-hero-avatar{width:120px;height:120px}}
 
-
-/* Formularios de perfil en ventana modal: no dependen del scroll de la vista. */
 body.gs-profile-modal-open { overflow: hidden; }
 .gs-profile-modal-backdrop {
   position: fixed; inset: 0; z-index: 5000;

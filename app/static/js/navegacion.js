@@ -63,7 +63,6 @@ document.addEventListener("DOMContentLoaded", () => {
             elemento.hidden = !esAdministrador;
         });
 
-        // Actualizar el perfil
         document.getElementById("profileName").textContent =
             modo === "autenticado"
                 ? usuario.nombre

@@ -1,8 +1,3 @@
-"""Catálogo inicial EIC 2025. Códigos según eic2025_micro_fd.xlsx.
-
-Estas definiciones producen tabulados preliminares ponderados. No deben
-publicarse como estimaciones oficiales sin evaluar el diseño y precisión.
-"""
 from dataclasses import dataclass
 
 @dataclass(frozen=True)

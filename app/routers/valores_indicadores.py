@@ -1,12 +1,5 @@
-"""API de valores de indicadores GeoSocial (etapa 5).
-
-Consulta tablas de origen sin duplicar microdatos ni modificar el mapa actual.
-Acceso restringido temporalmente a DATOS_IMPORTAR porque contiene estimaciones
-EIC preliminares; separar permisos de lectura cuando exista una política de publicación.
-"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg import sql
-
 from app.core.auth import requerir_permiso
 from app.core.cobertura import PREFIJOS_LOCALIDADES
 from app.core.database import connect
@@ -14,7 +7,6 @@ from app.core.indicadores import INDICADORES
 from app.core.permissions import Permiso
 
 router = APIRouter(prefix="/api", tags=["Valores de indicadores"])
-
 
 @router.get(
     "/indicadores/valores",
@@ -28,11 +20,7 @@ def consultar_valores(
     cvegeo: str | None = Query(None, min_length=1, max_length=32),
     limit: int = Query(10000, ge=1, le=10000),
 ):
-    """Devuelve filas normalizadas, con metadatos y precisión cuando exista.
-
-    Los niveles disponibles se consultan en el catálogo persistente.
-    EIC 2025 solo permite resultados municipales, nunca valores por manzana.
-    """
+   
     with connect() as conn:
         with conn.cursor() as cur:
             cur.execute(

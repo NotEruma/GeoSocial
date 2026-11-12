@@ -1,25 +1,13 @@
-"""Control preliminar EIC 2025 (sin cargar microdatos a PostgreSQL).
-
-Uso:
-  python scripts/resumen_eic2025.py --viviendas /ruta/Viviendas.csv \\
-    --personas /ruta/Personas.csv --salida resumen_eic2025.json
-
-Genera proporciones expandidas sencillas; NO calcula errores estándar ni
-coeficientes de variación, por lo que no son resultados publicables.
-"""
 import argparse
 import csv
 import json
 import sys
 from collections import Counter
 from pathlib import Path
-
-# Se ejecuta desde raíz del repositorio GeoSocial.
 from app.services.eic2025_indicadores import INDICADORES_EIC2025
 
 CVE_ENT = '30'
 CVE_MUN = '039'
-
 
 def filas_csv(ruta):
     with Path(ruta).open('r', encoding='utf-8-sig', newline='') as f:
@@ -32,10 +20,8 @@ def filas_csv(ruta):
             raise ValueError(f'Columnas faltantes en {ruta}: {sorted(faltan)}')
         yield from lector
 
-
 def porcentaje(n, d):
     return round(n / d * 100, 4) if d else None
-
 
 def calcular(rutas):
     resultado = {'aviso': 'TABULADOS EXPLORATORIOS, NO PUBLICABLES: sin estimación de precisión muestral',
@@ -94,7 +80,6 @@ def calcular(rutas):
             **c, 'porcentaje_exploratorio': porcentaje(c['numerador_expandido'], c['denominador_expandido']),
             'nota': i.nota})
     return resultado
-
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)

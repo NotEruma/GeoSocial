@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import shapefile
 from app.core.database import connect
@@ -64,7 +63,6 @@ class CartografiaService:
 
         return claves
 
-    
     @staticmethod
     def obtener_claves_bd(nivel: str) -> set[str]:
 
@@ -111,7 +109,6 @@ class CartografiaService:
             "sin_geometria": sorted(sin_geometria),
             "sin_datos_censales": sorted(sin_datos),
         }
-
 
     @classmethod
     def importar_geometrias(cls, nivel: str):

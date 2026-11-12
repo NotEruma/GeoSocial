@@ -6,7 +6,6 @@ class Rol(str, Enum):
     ADMINISTRADOR = "administrador"
 
 class Permiso(str, Enum):
-    # Consultas públicas
     MAPAS_CONSULTAR = "mapas.consultar"
     INDICADORES_CONSULTAR = "indicadores.consultar"
     ESTADISTICAS_CONSULTAR = "estadisticas.consultar"

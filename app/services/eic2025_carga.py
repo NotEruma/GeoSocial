@@ -2,7 +2,6 @@ import csv
 import logging
 import tempfile
 from pathlib import Path
-
 from app.core.database import connect
 from scripts.resumen_eic2025 import calcular
 
@@ -29,7 +28,6 @@ DO UPDATE SET nombre_indicador = EXCLUDED.nombre_indicador,
  intervalo_superior = NULL, fecha_importacion = CURRENT_TIMESTAMP
 """
 
-
 def _copiar_csv(archivo, destino: Path):
     if not (archivo.filename or '').lower().endswith('.csv'):
         raise ValueError('Los dos archivos deben estar en formato CSV.')
@@ -46,9 +44,7 @@ def _copiar_csv(archivo, destino: Path):
     if bytes_total == 0:
         raise ValueError('Se recibió un CSV vacío.')
 
-
 def importar_csv_eic2025(viviendas, personas):
-    """Valida ambos CSV, calcula fuera de la BD y actualiza 12 indicadores atómicamente."""
     with tempfile.TemporaryDirectory(prefix='geosocial_eic2025_') as temporal:
         carpeta = Path(temporal)
         rutas = {'viviendas': carpeta / 'viviendas.csv',
@@ -78,7 +74,6 @@ def importar_csv_eic2025(viviendas, personas):
                 or i['registros_validos'] <= 0):
             raise ValueError(f"Indicador sin datos suficientes: {i['clave']}")
 
-    # Transacción única; rollback automático si ocurre un error.
     with connect() as conexion:
         with conexion.cursor() as cur:
             for i in indicadores:

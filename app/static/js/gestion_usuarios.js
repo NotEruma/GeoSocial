@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const inicio = () => {
-    const perfil = null; // La pestaña Mi perfil ahora la gestiona usuario.js
+    const perfil = null;
     const gestion = document.getElementById("gsGestionUsuarios");
     if (!perfil && !gestion) return;
     const API = "/api/admin/gestion-usuarios";
@@ -315,7 +315,6 @@
       void pintarGestion();
     }
     document.addEventListener("geosocial:sesion",actualizarSesion);
-    // Recuperar el estado inicial aunque el evento de sesión haya ocurrido antes.
     if(token()) {
       void request("/api/mi-perfil").then(u=>{sesion.usuario=u;void pintarGestion();})
         .catch(()=>{void pintarGestion();});

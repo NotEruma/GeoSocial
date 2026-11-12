@@ -8,7 +8,6 @@
   --gs-border: #D9E1E3;
 }
 
-/* La ventana es una superposición, no una sección del flujo de la página. */
 .gs-access-overlay {
   position: fixed;
   inset: 0;

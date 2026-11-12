@@ -1,4 +1,3 @@
-"""Procesa el CSV original del Censo INEGI 2020, sin modificarlo."""
 import csv
 import hashlib
 import os
@@ -7,14 +6,13 @@ import tempfile
 from pathlib import Path
 
 from app.core.database import connect
-from scripts.importar_inegi_2020 import (  # Importador actualizado de 7 localidades
+from scripts.importar_inegi_2020 import (
     COLUMNS, IDENTIFIERS, LOCALIDADES_URBANAS, import_data, parse_csv,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGINALES = ROOT / 'data' / 'originales'
 MAX_BYTES = 150 * 1024 * 1024
-
 
 def preparar_censo_2020(original: Path, salida: Path) -> dict:
     """Filtra el archivo original de Veracruz hacia las 7 localidades urbanas."""
@@ -39,18 +37,14 @@ def preparar_censo_2020(original: Path, salida: Path) -> dict:
             incluidos += 1
     if not incluidos:
         raise ValueError('No se encontraron registros urbanos del municipio de Coatzacoalcos')
-    # Comprobación completa de longitudes, jerarquía, duplicados y valores numéricos.
     _, niveles, especiales = parse_csv(salida)
     return {'filas_seleccionadas': incluidos, 'niveles': dict(niveles),
             'marcadores_especiales': dict(especiales)}
 
-
 def importar_archivo_original(archivo, nombre_original: str, dsn: str) -> dict:
-    """Recibe un UploadFile de FastAPI, conserva el original y actualiza Postgres."""
     if not nombre_original.lower().endswith('.csv'):
         raise ValueError('Selecciona un archivo CSV original de INEGI')
     ORIGINALES.mkdir(parents=True, exist_ok=True)
-    # Archivo temporal privado: nunca se publica bajo /static.
     with tempfile.TemporaryDirectory(prefix='gs_inegi_') as tmp:
         original = Path(tmp) / 'original.csv'
         seleccionado = Path(tmp) / 'seleccionado.csv'
@@ -66,7 +60,6 @@ def importar_archivo_original(archivo, nombre_original: str, dsn: str) -> dict:
         if tamano == 0:
             raise ValueError('Archivo vacío')
         resumen = preparar_censo_2020(original, seleccionado)
-        # No se borra el conjunto antiguo: se actualiza mediante ON CONFLICT.
         carga = import_data(dsn, seleccionado, original_path=original,
                             original_filename=Path(nombre_original.replace('\\','/')).name)
         archivo_respaldo = ORIGINALES / (digest.hexdigest() + '.csv')
@@ -75,7 +68,6 @@ def importar_archivo_original(archivo, nombre_original: str, dsn: str) -> dict:
         return {**resumen, **carga,
                 'sha256_original': digest.hexdigest(),
                 'respaldo': str(archivo_respaldo.relative_to(ROOT))}
-
 
 def listar_conjuntos_censales() -> list[dict]:
     with connect() as conn, conn.cursor() as cur:
@@ -94,7 +86,6 @@ def listar_conjuntos_censales() -> list[dict]:
 
 
 def eliminar_conjunto_censal(conjunto_id: int) -> dict | None:
-    """Elimina UN conjunto censal y sus registros; conserva geometrías y archivos originales."""
     with connect() as conn, conn.cursor() as cur:
         cur.execute('''
             SELECT cd.id, cd.nombre FROM conjunto_datos cd

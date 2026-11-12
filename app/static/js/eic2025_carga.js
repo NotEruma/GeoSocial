@@ -1,6 +1,5 @@
 "use strict";
 
-// Script autónomo para insertar luego de datos.js (no reemplaza nada de Censo 2020).
 document.addEventListener("DOMContentLoaded", () => {
   const lista = document.getElementById("listaConjuntos");
   const token = () => window.GeoSocialSesion?.token();
@@ -31,7 +30,6 @@ document.addEventListener("DOMContentLoaded", () => {
   etiquetaV.append(viviendas);
   etiquetaP.append(personas);
   bloque.append(titulo, texto, etiquetaV, etiquetaP, boton, estado);
-  // Insertar después del listado de conjuntos censales, sin tocar sus botones.
   lista.insertAdjacentElement("afterend", bloque);
 
   boton.addEventListener("click", async () => {

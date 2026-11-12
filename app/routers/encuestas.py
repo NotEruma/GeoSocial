@@ -9,7 +9,6 @@ router = APIRouter(
     tags=["Encuestas"]
 )
 
-
 @router.get(
     "/eic2025/indicadores",
     dependencies=[

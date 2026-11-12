@@ -10,21 +10,18 @@ ALGORITHM = "HS256"
 TOKEN_DURATION_MINUTES = 30
 
 def hash_password(password: str) -> str:
-    """Genera un hash seguro para almacenar en PostgreSQL."""
     return password_hash.hash(password)
 
 def verify_password(
     password: str,
     stored_hash: str
 ) -> bool:
-    """Comprueba una contraseña contra su hash."""
     try:
         return password_hash.verify(password, stored_hash)
     except (ValueError, TypeError):
         return False
 
 def get_jwt_secret() -> str:
-    """Obtiene la clave de firma desde el entorno."""
     secret = os.getenv("JWT_SECRET_KEY")
 
     if not secret or len(secret) < 32:
@@ -36,7 +33,6 @@ def get_jwt_secret() -> str:
     return secret
 
 def create_access_token(user_id: int) -> str:
-    """Crea un token de acceso para un usuario."""
     now = datetime.now(timezone.utc)
 
     payload = {
@@ -55,7 +51,6 @@ def create_access_token(user_id: int) -> str:
     )
 
 def decode_access_token(token: str) -> int | None:
-    """Valida un token y devuelve el ID del usuario."""
     try:
         payload = jwt.decode(
             token,
