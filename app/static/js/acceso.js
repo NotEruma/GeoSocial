@@ -1,4 +1,3 @@
-
 "use strict";
 
 const GS_TOKEN = "geosocial_access_token";
@@ -75,7 +74,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.GeoSocialSesion.mostrarAcceso = open;
 
-  // Continuar como invitado
   guest.addEventListener("click", () => {
     sessionStorage.removeItem(GS_TOKEN);
     sessionStorage.setItem(GS_MODE, "invitado");
@@ -84,7 +82,6 @@ document.addEventListener("DOMContentLoaded", () => {
     close();
   });
 
-  // Inicio de sesión
   form.addEventListener("submit", async event => {
     event.preventDefault();
     message.hidden = true;
@@ -95,7 +92,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return error("Completa ambos campos.");
     }
 
-    // Temporalmente, el backend solo admite correo.
     if (!username.includes("@")) {
       return error(
         "Por ahora el inicio de sesión funciona con correo electrónico."
@@ -164,7 +160,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Restaurar sesión al recargar la página
   (async () => {
     const token = sessionStorage.getItem(GS_TOKEN);
 

@@ -1,0 +1,77 @@
+/* Mi perfil: estilo aislado, sin interferir con Gestión de usuarios */
+#view-usuario .gs-profile-page { display:flex; justify-content:center; align-items:flex-start; min-height:calc(100vh - 200px); padding:36px 18px 115px; box-sizing:border-box; }
+#view-usuario .gs-profile-card-new { width:min(530px,100%); padding:34px 38px; border-radius:26px; background:#fff; border:1px solid #dfebed; box-shadow:0 18px 48px rgba(16,61,72,.10); text-align:center; box-sizing:border-box; }
+.gs-profile-heading .gs-profile-eyebrow { font-size:11px; font-weight:800; letter-spacing:.15em; color:#17867e; }
+.gs-profile-heading h2 { margin:7px 0 5px; font-size:25px; color:#173d47; }
+.gs-profile-heading p { margin:0 0 25px; color:#69818a; font-size:14px; }
+.gs-profile-hero-avatar { margin:0 auto 17px; width:142px; height:142px; border-radius:50%; display:grid;place-items:center; background:linear-gradient(140deg,#d9f5f2,#5fc7c1); border:6px solid #edf9f7; color:#187b75; }
+.gs-profile-hero-avatar svg { width:76px; height:76px; stroke-width:1.45; }
+.gs-profile-displayname { margin:0 0 5px; font-size:23px; font-weight:750; color:#173d47; overflow-wrap:anywhere; }
+.gs-profile-email { margin:0 0 25px; font-size:14px; color:#69818a; overflow-wrap:anywhere; }
+.gs-profile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:24px; text-align:left; }
+.gs-profile-stat { display:flex; flex-direction:column; justify-content:space-between; gap:9px; min-height:82px; box-sizing:border-box; padding:13px; border:1px solid #dfeaed; border-radius:14px; background:#f6fafb; }
+.gs-profile-stat-label { color:#67818a; font-size:12px; font-weight:650; }
+.gs-profile-stat-value { color:#173d47; font-size:14px; overflow-wrap:anywhere; }
+.gs-profile-active .gs-profile-stat-value { color:#16836b; }
+.gs-profile-actions { display:grid;grid-template-columns:1fr 1fr; gap:10px; margin-bottom:11px; }
+#view-usuario .gs-profile-btn { border-radius:12px; padding:12px 15px; font-weight:700; font-size:14px; cursor:pointer; width:100%; }
+#view-usuario .gs-profile-btn-primary { background:#238b86; color:white; border:1px solid #238b86; }
+#view-usuario .gs-profile-btn-primary:hover { background:#176e6a; }
+#view-usuario .gs-profile-btn-neutral { background:#eff8f7; color:#176e6a; border:1px solid #b8e2df; }
+#view-usuario .gs-profile-btn-neutral:hover { background:#e0f1ee; }
+#view-usuario .gs-profile-btn-logout { background:#fff; color:#b53d4b; border:1px solid #e6a5ad; }
+#view-usuario .gs-profile-btn-logout:hover { background:#fff2f4; }
+.gs-profile-guest {font-size:14px;color:#627b83;line-height:1.6;}
+.gs-profile-form {margin:22px 0 16px;padding:18px;border:1px solid #dfeaed;background:#f7fafb;border-radius:16px;text-align:left;}
+.gs-profile-form h3 {margin:0 0 14px; font-size:17px;color:#173d47;}
+.gs-profile-field {display:block; margin:12px 0; font-size:13px;font-weight:650;color:#425f68;}
+.gs-profile-field span {display:block; margin-bottom:5px;}
+#view-usuario .gs-profile-field input {width:100%;box-sizing:border-box; padding:11px;border:1px solid #bdd4d8;border-radius:9px;background:white;}
+.gs-profile-form-actions {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px;}
+.gs-profile-message,.gs-profile-error {color:#a83247;font-size:13px;margin:10px 0 0;}
+.gs-profile-success {font-size:13px;color:#137d65; font-weight:700;}
+@media(max-width:550px){#view-usuario .gs-profile-card-new{padding:25px 18px;border-radius:18px}.gs-profile-stats{grid-template-columns:1fr}.gs-profile-stat{min-height:auto}.gs-profile-actions{grid-template-columns:1fr}.gs-profile-hero-avatar{width:120px;height:120px}}
+
+
+/* Formularios de perfil en ventana modal: no dependen del scroll de la vista. */
+body.gs-profile-modal-open { overflow: hidden; }
+.gs-profile-modal-backdrop {
+  position: fixed; inset: 0; z-index: 5000;
+  display: flex; justify-content: center; align-items: center;
+  padding: 18px; box-sizing: border-box;
+  background: rgba(13, 40, 47, .55);
+}
+.gs-profile-modal-dialog {
+  width: min(480px, 100%); max-height: min(720px, calc(100dvh - 36px));
+  overflow-y: auto; overscroll-behavior: contain;
+  box-sizing: border-box; padding: 25px;
+  background: #fff; border: 1px solid #dce9eb; border-radius: 21px;
+  box-shadow: 0 24px 70px rgba(10, 35, 45, .27);
+}
+.gs-profile-modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.gs-profile-modal-header h2 { margin:0; font-size:21px; color:#173d47; }
+.gs-profile-modal-close {
+  flex:0 0 36px; width:36px; height:36px; padding:0;
+  background:#eef6f5; color:#245b5b; border:0; border-radius:10px;
+  cursor:pointer; font-size:26px; line-height:1;
+}
+.gs-profile-modal-close:hover { background:#dcefed; }
+.gs-profile-modal-dialog .gs-profile-form {
+  border:0; padding:0; margin:20px 0 0; background:transparent;
+}
+.gs-profile-modal-dialog .gs-profile-form > h3 { display:none; }
+.gs-profile-modal-dialog .gs-profile-field input {
+  width:100%; box-sizing:border-box; padding:11px;
+  border:1px solid #bdd4d8; border-radius:9px; background:#fff;
+}
+.gs-profile-modal-dialog .gs-profile-btn {
+  width:100%; min-height:43px; border-radius:11px; padding:10px 14px;
+  font-size:14px; font-weight:700; cursor:pointer;
+}
+.gs-profile-modal-dialog .gs-profile-btn-primary { background:#238b86; border:1px solid #238b86; color:white; }
+.gs-profile-modal-dialog .gs-profile-btn-neutral { background:#eff8f7; border:1px solid #b8e2df; color:#176e6a; }
+.gs-profile-modal-dialog .gs-profile-btn:disabled { opacity:.6; cursor:wait; }
+@media(max-width:550px) {
+  .gs-profile-modal-dialog { padding:20px 16px; border-radius:15px; }
+  .gs-profile-modal-dialog .gs-profile-form-actions { grid-template-columns:1fr; }
+}

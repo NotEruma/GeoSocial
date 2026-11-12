@@ -1,0 +1,17 @@
+.gs-module {padding:clamp(16px,3vw,30px);color:var(--gs-text,#23343c);max-width:1200px;margin:auto}
+.gs-module-heading h2 {margin:0 0 7px;font-size:1.5rem}
+.gs-module-heading p,.gs-module-note {color:#64748b;line-height:1.55}
+.gs-module-filters {display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:20px 0}
+.gs-module-filters label {display:grid;gap:6px;flex:1 1 160px;font-weight:600;font-size:.9rem}
+.gs-module-filters select,.gs-module-filters button {width:100%;min-height:39px;border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:white;color:#213547}
+.gs-module-filters button {flex:0 1 140px;width:auto;background:#176e6a;color:white;border:0;cursor:pointer}
+.gs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+.gs-stat{padding:16px;border:1px solid #d7e2e8;border-radius:12px;background:var(--gs-card,#fff);display:flex;flex-direction:column;gap:7px}
+.gs-stat strong{font-size:1.65rem;color:#176e6a}
+.gs-stat span{font-size:.83rem;color:#64748b}
+.gs-dashboard-ranking{columns:2;max-width:850px;line-height:1.9}
+@media(max-width:640px){.gs-dashboard-ranking{columns:1}}
+
+.gs-dashboard-ranking li{break-inside:avoid;margin:0 24px 12px 0;padding:3px 0}
+.gs-dashboard-ranking li span:first-child{display:block;font-size:.9rem}
+.gs-rank-bar{height:9px;border-radius:8px;background:#238b86;display:block;min-width:2px;margin-top:5px}

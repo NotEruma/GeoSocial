@@ -1,0 +1,46 @@
+/* Explorador Tablas — añade una capa nueva sin alterar los controles legacy de panel.js */
+#view-tablas.gt-explorador-activo > :not(#gsTablasExplorador) {display:none !important}
+#gsTablasExplorador {max-width:1180px;margin:0 auto;padding:18px 0 100px;color:#17343e}
+.gt-head {margin:15px 0 24px}
+.gt-head h2 {font-size:clamp(1.5rem,3vw,2rem);margin:4px 0 8px;color:#123c46}
+.gt-eyebrow {margin:0;color:#238b86;font-weight:800;letter-spacing:.09em;font-size:.72rem}
+.gt-muted {color:#647c84;margin:4px 0;line-height:1.5}
+.gt-toolbar {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 18px}
+.gt-vistas {display:flex;gap:4px;padding:4px;background:#eaf3f2;border-radius:12px}
+.gt-btn {border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#eef5f4;color:#24545a;font:inherit}
+.gt-btn:hover {background:#deeeeb}
+.gt-btn:focus-visible,.gt-card:focus-visible {outline:3px solid #238b86;outline-offset:3px}
+.gt-vistas .gt-btn {padding:9px 12px;background:transparent;font-size:.9rem}
+.gt-vistas .gt-activo {background:white;box-shadow:0 1px 5px #14364215;color:#176e6a;font-weight:700}
+.gt-items {display:grid;gap:14px}
+.gt-grid-fuentes {grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.gt-grid-indicadores {grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr))}
+.gt-lista {grid-template-columns:1fr}
+.gt-card {width:100%;box-sizing:border-box;min-width:0;text-align:left;background:#fff;color:#193942;border:1px solid #d9e6e8;border-radius:17px;box-shadow:0 4px 15px #1436420a;padding:20px;display:flex;gap:14px;cursor:pointer;align-items:center;min-height:150px}
+.gt-card:hover {border-color:#54b6ad;background:#fbfefd}
+.gt-card strong {font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.gt-card-icon {width:52px;height:52px;border-radius:14px;background:#dcf4f1;color:#167b74;display:grid;place-items:center;font-size:1.7rem;flex-shrink:0}
+.gt-card-info {min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.gt-chevron {font-size:1.7rem;color:#81989b;margin-left:auto}
+.gt-pill {width:max-content;max-width:100%;border-radius:30px;padding:5px 10px;font-size:.78rem;background:#eaf6f3;color:#206b66}
+.gt-indicador {min-height:135px;align-items:flex-start;flex-direction:column;gap:10px;padding:17px}
+.gt-grupo {font-size:.75rem;color:#237c76;font-weight:700}
+.gt-detalle {font-size:.78rem;color:#69828a;margin-top:auto}
+.gt-lista .gt-card {min-height:75px}
+.gt-lista .gt-indicador {min-height:65px;gap:6px}
+.gt-buscar {flex:1;min-width:min(240px,100%);max-width:420px;width:100%;padding:12px 14px;border:1px solid #c8dadd;border-radius:12px;background:#fff;box-sizing:border-box}
+.gt-contador {margin-bottom:12px}
+.gt-volver {margin-top:2px}
+.gt-nivel {min-width:170px}
+.gt-refrescar {background:#238b86;color:#fff}
+.gt-refrescar:hover {background:#176e6a}
+.gt-tabla-scroll {width:100%;overflow:auto;border:1px solid #dce8e9;border-radius:14px;background:#fff}
+.gt-tabla {width:100%;min-width:400px;border-collapse:collapse}
+.gt-tabla th {background:#eaf5f3;color:#244750;text-align:left}
+.gt-tabla td,.gt-tabla th {padding:12px 16px;border-bottom:1px solid #e7eeef}
+.gt-num {font-variant-numeric:tabular-nums}
+.gt-paginacion {display:flex;align-items:center;gap:14px;justify-content:center;margin-top:20px}
+.gt-paginacion .gt-btn:disabled {opacity:.45;cursor:not-allowed}
+.gt-error {padding:16px;border:1px solid #f2c2c2;background:#fff5f5;color:#a33c3c;border-radius:12px}
+.gt-aviso,.gt-nota {padding:12px 15px;background:#f2f8f7;border-left:3px solid #2fa8a1;color:#3d656b;border-radius:8px}
+@media(max-width:600px){#gsTablasExplorador {padding-bottom:120px}.gt-card {min-height:105px}.gt-grid-indicadores {grid-template-columns:repeat(2,minmax(0,1fr))}.gt-indicador {padding:14px;min-height:145px}.gt-toolbar {align-items:stretch}.gt-vistas {width:max-content}.gt-card strong {font-size:.9rem}}

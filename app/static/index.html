@@ -9,7 +9,11 @@
   <link rel="stylesheet" href="/static/css/mapa.css">
   <link rel="stylesheet" href="/static/css/header.css">
   <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/modulos.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/static/css/usuario.css?v=9">
+  <link rel="stylesheet" href="/static/css/gestion_usuarios.css?v=10">
+  <link rel="stylesheet" href="/static/css/tablas_explorador.css?v=10">
   <style>
 body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}header{background:#103d48;color:white;padding:24px 5vw}header h1{margin:0 0 5px;font-size:27px}.wrap{max-width:1150px;margin:25px auto;padding:0 20px}.box{background:#fff;border:1px solid #dde5eb;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 7px #18263808}h2{margin:0 0 16px;font-size:18px}button{background:#087a74;border:0;border-radius:7px;color:white;padding:10px 15px;cursor:pointer}button:hover{background:#065d59}select,input{padding:9px;border:1px solid #c8d4dc;border-radius:7px;max-width:100%}label{display:block;margin-bottom:6px;font-weight:600} .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end} .filters>div{min-width:180px}.muted{color:#586a78}.ok{color:#096b48}.err{color:#ad3333}.table-container{overflow:auto}table{border-collapse:collapse;width:100%;min-width:610px}td,th{text-align:left;padding:9px 12px;border-bottom:1px solid #e5eaf0}th{background:#eaf2f4}code{background:#edf1f5;padding:2px 5px;border-radius:3px}.cards{display:flex;gap:12px;flex-wrap:wrap}.card{background:#eaf5f3;padding:12px 18px;border-radius:10px} .card b{display:block;font-size:22px}#mapnotice{padding:16px;border:1px dashed #b8c8cf;border-radius:7px}
   [hidden] { display:none !important; }
@@ -155,53 +159,40 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
   
 <main class="gs-main">
 
-<section
-  id="view-mapa"
-  class="gs-view gs-view-map"
-  data-panel="mapa"
->
+<section id="view-mapa" class="gs-view gs-view-map" data-panel="mapa">
   <div class="gs-map-section">
-
     <div id="geosocialMap"></div>
-
-    <!-- Controles flotantes sobre el mapa -->
-    <div class="gs-map-overlay-top">
-      <div class="gs-map-filters">
-        <select id="mapNivel" aria-label="Nivel geográfico">
-          <option value="ageb">AGEB urbana</option>
-          <option value="manzana">Manzana</option>
-        </select>
-
-        <select id="mapIndicador" aria-label="Indicador">
-          <option value="pobtot">Población total</option>
-          <option value="p_60ymas">Personas de 60 años y más</option>
-          <option value="psinder">Sin afiliación a salud</option>
-          <option value="vph_nodren">Viviendas sin drenaje</option>
-        </select>
-      </div>
-    </div>
-
-<p id="mapStatus" class="gs-visually-hidden" role="status"></p>
-
+    <aside class="gs-map-sidebar" aria-label="Explorador de indicadores">
+      <h3>Explorar indicadores</h3>
+      <label for="mapFuente">Fuente</label>
+      <select id="mapFuente"></select>
+      <label for="mapAnio">Año</label>
+      <select id="mapAnio"></select>
+      <label for="mapCategoria">Categoría</label>
+      <select id="mapCategoria"></select>
+      <label for="mapBuscar">Buscar</label>
+      <input id="mapBuscar" type="search" placeholder="Nombre del indicador" />
+      <label for="mapIndicador">Indicador</label>
+      <select id="mapIndicador"></select>
+      <label for="mapNivel">Nivel geográfico</label>
+      <select id="mapNivel"></select>
+      <div id="mapFicha" class="gs-map-ficha" aria-live="polite"></div>
+      <p id="mapStatus" role="status" aria-live="polite"></p>
+    </aside>
   </div>
 </section>
 
-  <section
-    id="view-dashboard"
-    class="gs-view gs-view-content"
-    data-panel="dashboard"
-    hidden
-  >
-    <div class="gs-placeholder">
-      <div class="gs-placeholder-symbol">▥</div>
-      <h2>Dashboard</h2>
-      <p>
-        Aquí mostraremos gráficos, estadísticas
-        y comparaciones de indicadores sociales.
-      </p>
-      <span>Sección en desarrollo</span>
-    </div>
-  </section>
+ <section id="view-dashboard" class="gs-view" data-panel="dashboard">
+  <div id="gsDashboard" class="gs-module"></div>
+</section>
+
+<section id="view-usuario" class="gs-view" data-panel="usuario">
+  <div id="gsUsuario" class="gs-module"></div>
+</section>
+
+<section id="view-gestion" class="gs-view" data-panel="gestion">
+  <div id="gsGestionUsuarios" class="gs-module"></div>
+</section>
 
   <section
     id="view-tablas"
@@ -266,131 +257,35 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
     </div>
   </section>
 
-  <section
-    id="view-carga"
-    class="gs-view gs-view-content"
-    data-panel="carga"
-    hidden
-  >
+  <section id="view-carga" class="gs-view gs-view-content" data-panel="carga" hidden>
     <h2>Gestión de datos</h2>
-    <p class="muted">
-      Importación y actualización de conjuntos de datos.
-    </p>
-
-    
-<div id="adminImportSection" hidden>
-    <div class="box">
-        <h3>Importar datos censales</h3>
-
-        <p class="muted">
-            Selecciona el CSV original del Censo INEGI 2020
-            correspondiente a Veracruz.
-            GeoSocial seleccionará automáticamente las variables
-            y localidades urbanas de Coatzacoalcos.
-        </p>
-
-        <label for="archivoCenso">
-            Archivo original de INEGI (.csv)
-        </label>
-
-        <input
-            type="file"
-            id="archivoCenso"
-            accept=".csv,text/csv"
-        >
-
-        <button id="importBtn" type="button">
-            Validar e importar
-        </button>
-
-        <p id="importState" class="muted" role="status"></p>
-    </div>
-
-    <div class="box">
-        <h3>Conjuntos censales importados</h3>
-
-        <p class="muted">
-            Consulta o elimina un conjunto de datos.
-            Al eliminarlo se conservarán las geometrías
-            de PostGIS y los archivos originales.
-        </p>
-
-        <button id="actualizarConjuntos" type="button">
-            Actualizar lista
-        </button>
-
-        <div id="listaConjuntos" aria-live="polite"></div>
-    </div>
-
-</div>
-
-        <button id="importBtn" type="button">
-          Importar datos censales
-        </button>
-
-        <p id="importState" class="muted"></p>
-      </div>
-
+    <p class="muted">Importación y actualización de conjuntos de datos.</p>
+    <div id="adminImportSection" hidden>
       <div class="box">
-        <h3>Cartografía</h3>
-        <p class="muted">
-          Próximamente podrás validar e importar
-          geometrías desde esta sección.
-        </p>
+        <h3>Importar datos censales</h3>
+        <p class="muted">Selecciona el CSV original del Censo INEGI 2020 correspondiente a Veracruz. GeoSocial seleccionará las variables y localidades urbanas de Coatzacoalcos.</p>
+        <label for="archivoCenso">Archivo original de INEGI (.csv)</label>
+        <input type="file" id="archivoCenso" accept=".csv,text/csv">
+        <button id="importBtn" type="button">Validar e importar</button>
+        <p id="importState" class="muted" role="status"></p>
+      </div>
+      <div class="box">
+        <h3>Conjuntos censales importados</h3>
+        <p class="muted">Al eliminar un conjunto se conservarán las geometrías de PostGIS y los archivos originales.</p>
+        <button id="actualizarConjuntos" type="button">Actualizar lista</button>
+        <div id="listaConjuntos" aria-live="polite"></div>
       </div>
     </div>
-
+    <div class="box">
+      <h3>Cartografía</h3>
+      <p class="muted">Próximamente podrás validar e importar geometrías desde esta sección.</p>
+    </div>
     <div class="box">
       <h3>Estado de la base de datos</h3>
-
-      <button id="healthBtn" type="button">
-        Comprobar conexión
-      </button>
-
-      <p id="health" class="muted">
-        Sin comprobar
-      </p>
-
+      <button id="healthBtn" type="button">Comprobar conexión</button>
+      <p id="health" class="muted">Sin comprobar</p>
       <div id="stats" class="cards"></div>
       <p id="mapnotice" class="muted"></p>
-    </div>
-  </section>
-
-  <section
-    id="view-usuario"
-    class="gs-view gs-view-content"
-    data-panel="usuario"
-    hidden
-  >
-    <h2>Mi perfil</h2>
-
-    <div class="box gs-profile-card">
-      <div class="gs-profile-avatar" aria-hidden="true">◉</div>
-
-      <div>
-        <h3 id="profileName">Invitado</h3>
-        <p id="profileEmail" class="muted">Invitado</p>
-        <p id="profileRole" class="muted">
-          Acceso como invitado
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section
-    id="view-gestion"
-    class="gs-view gs-view-content"
-    data-panel="gestion"
-    hidden
-  >
-    <div class="gs-placeholder">
-      <div class="gs-placeholder-symbol">♙</div>
-      <h2>Gestión de usuarios</h2>
-      <p>
-        Aquí agregaremos la administración de cuentas,
-        roles, permisos y estados de usuarios.
-      </p>
-      <span>Sección en desarrollo</span>
     </div>
   </section>
 
@@ -447,23 +342,18 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
 
 </nav>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-  </script>
-  <script defer="" src="/static/js/mapa.js">
-  </script>
-  <script defer="" src="/static/js/acceso.js">
-  </script>
-  <script defer="" src="/static/js/panel.js">
-  </script>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/js/acceso.js" defer></script>
 <script src="/static/js/header.js" defer></script>
 <script src="/static/js/navegacion.js" defer></script>
 <script src="/static/js/panel.js" defer></script>
-<script src="/static/js/mapa.js" defer></script>
+<script src="/static/js/mapa.js?v=4"></script>
 <script src="/static/js/datos.js" defer></script>
-
+<script src="/static/js/eic2025_carga.js"></script>
+<script src="/static/js/dashboard.js?v=1" defer></script>
+<script src="/static/js/usuario.js?v=9" defer></script>
+<script src="/static/js/gestion_usuarios.js?v=10" defer></script>
+<script src="/static/js/tablas_explorador.js?v=10" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
     if (window.lucide) {

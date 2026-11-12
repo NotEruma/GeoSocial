@@ -22,8 +22,120 @@ document.addEventListener("DOMContentLoaded", () => {
     return body;
   }
 
+  let seccionEIC = null;
+
+  async function listarEIC2025() {
+    if (!token()) return;
+    if (!seccionEIC) {
+      seccionEIC = document.createElement("section");
+      seccionEIC.className = "gs-eic2025-section";
+      listado.insertAdjacentElement("afterend", seccionEIC);
+    }
+
+    seccionEIC.replaceChildren();
+
+    const encabezado = document.createElement("h3");
+    encabezado.textContent = "Encuesta Intercensal 2025";
+
+    const descripcion = document.createElement("p");
+    descripcion.textContent =
+      "Indicadores municipales de Coatzacoalcos (30039).";
+
+    const contenido = document.createElement("div");
+    contenido.className = "gs-eic2025-list";
+    contenido.textContent = "Consultando indicadores...";
+
+    seccionEIC.append(encabezado, descripcion, contenido);
+
+    try {
+      const response = await fetch(
+        "/api/encuestas/eic2025/indicadores?cvegeo=30039",
+        {
+          headers: autorizado(),
+          cache: "no-store"
+        }
+      );
+
+      const data = await respuestaJSON(response);
+
+      if (!Array.isArray(data.indicadores)) {
+        throw new Error("Respuesta de indicadores no válida.");
+      }
+
+      contenido.replaceChildren();
+
+      const resumen = document.createElement("p");
+      resumen.textContent =
+        `${data.indicadores.length} indicadores encontrados. ` +
+        "Estimaciones preliminares, sin precisión muestral validada.";
+
+      contenido.append(resumen);
+
+      if (!data.indicadores.length) {
+        const mensaje = document.createElement("p");
+        mensaje.textContent =
+          "Todavía no hay indicadores EIC 2025 importados.";
+        contenido.append(mensaje);
+        return;
+      }
+
+      for (const indicador of data.indicadores) {
+        const fila = document.createElement("div");
+        fila.className = "gs-dataset-row";
+
+        const info = document.createElement("div");
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = indicador.nombre_indicador;
+
+        const detalle = document.createElement("div");
+
+        const estado = indicador.estado || "sin estado";
+        const grupo = indicador.grupo || "General";
+
+        detalle.textContent =
+          `${grupo} · ${estado} · ` +
+          `${indicador.registros_validos ?? 0} respuestas válidas`;
+
+        info.append(titulo, detalle);
+
+        const valor = document.createElement("strong");
+
+        const porcentaje = Number(indicador.porcentaje);
+
+        valor.textContent =
+          indicador.porcentaje === null ||
+          indicador.porcentaje === undefined ||
+          !Number.isFinite(porcentaje)
+            ? "Sin dato"
+            : `${porcentaje.toLocaleString("es-MX", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 4
+              })} %`;
+
+        fila.append(info, valor);
+        contenido.append(fila);
+      }
+
+      const aviso = document.createElement("p");
+      aviso.className = "gs-eic2025-aviso";
+      aviso.textContent =
+        data.aviso ||
+        "Datos preliminares de la Encuesta Intercensal 2025.";
+
+      contenido.append(aviso);
+
+    } catch (error) {
+      contenido.textContent =
+        `No se pudieron consultar los indicadores: ${error.message}`;
+    }
+  }
+
   async function listar() {
     if (!token()) return;
+
+    void listarEIC2025();
+
     listado.textContent = "Consultando conjuntos...";
     try {
       const response = await fetch(`${API}/conjuntos`, {headers: autorizado()});

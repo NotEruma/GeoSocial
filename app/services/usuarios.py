@@ -12,8 +12,8 @@ class UsuarioService:
                 cur.execute(
                     """
                     SELECT id, nombre, email, rol,
-                           activo, creado_en
-                    FROM usuario
+                    activo, creado_en, debe_cambiar_password
+                    FROM public.usuario
                     WHERE id = %s
                     """,
                     (usuario_id,)
@@ -41,7 +41,8 @@ class UsuarioService:
         nombre: str,
         email: str,
         password: str,
-        rol: Rol = Rol.USUARIO
+        rol: Rol = Rol.USUARIO,
+        debe_cambiar_password: bool = False
     ):
         """Registra un nuevo usuario."""
         if rol == Rol.INVITADO:
@@ -63,18 +64,19 @@ class UsuarioService:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO usuario
-                        (nombre, email, password_hash,
-                         rol, activo, creado_en)
-                    VALUES (%s, %s, %s, %s, TRUE, NOW())
-                    RETURNING id, nombre, email,
-                              rol, activo, creado_en
+                    INSERT INTO public.usuario
+                        (nombre, email, password_hash, rol,
+                        activo, creado_en, debe_cambiar_password)
+                    VALUES (%s, %s, %s, %s, TRUE, NOW(), %s)
+                    RETURNING id, nombre, email, rol,
+                            activo, creado_en, debe_cambiar_password
                     """,
                     (
                         nombre,
                         email,
                         password_segura,
-                        rol.value
+                        rol.value,
+                        debe_cambiar_password,
                     )
                 )
                 return cur.fetchone()

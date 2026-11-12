@@ -13,6 +13,11 @@ from app.routers import (
     resumen,
     usuarios,
     datos,
+    encuestas,
+    eic2025_admin,
+    catalogo,
+    valores_indicadores,
+    gestion_usuarios,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +39,11 @@ app.include_router(resumen.router)
 app.include_router(datos.router)
 app.include_router(usuarios.router)
 app.include_router(usuarios.admin_router)
+app.include_router(encuestas.router)
+app.include_router(eic2025_admin.router)
+app.include_router(catalogo.router)
+app.include_router(valores_indicadores.router)
+app.include_router(gestion_usuarios.router)
 
 app.mount(
     "/static",

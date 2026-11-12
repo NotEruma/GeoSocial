@@ -3,15 +3,17 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.permissions import Rol, Permiso, tiene_permiso
 from app.core.security import decode_access_token
 from app.services.usuarios import UsuarioService
+from fastapi import Depends, HTTPException, Request, status
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
 def obtener_usuario_actual(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(
         bearer_scheme
     )
 ):
-    """Obtiene el usuario autenticado desde su token."""
 
     if credentials is None:
         raise HTTPException(
@@ -38,10 +40,25 @@ def obtener_usuario_actual(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if usuario.get("debe_cambiar_password", False):
+        rutas_permitidas = {
+            "/api/auth/me",
+            "/api/mi-perfil",
+            "/api/mi-perfil/clave",
+        }
+
+        if request.url.path not in rutas_permitidas:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "Debes cambiar tu contraseña temporal "
+                    "antes de continuar"
+                ),
+            )
+
     return usuario
 
 def requerir_permiso(permiso: Permiso):
-    """Genera una dependencia para autorizar una operación."""
 
     def verificar(
         usuario=Depends(obtener_usuario_actual)
