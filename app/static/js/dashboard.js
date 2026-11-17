@@ -17,6 +17,7 @@
         <option value="ranking">Clasificación territorial</option>
         <option value="distribucion">Distribución por rangos</option>
         <option value="tabla">Tabla resumida</option>
+        <option value="dona">Gráfica de dona (porcentajes)</option>
       </select>
     </div>
     <p data-k="status" role="status"></p><div class="gs-stats" data-k="stats"></div><div data-k="detalle"></div>`;
@@ -79,12 +80,99 @@
         area.append(texto("p", "No hay valores numéricos disponibles."));
         return;
       }
+      
+      if (tipo === "dona") {
+        area.append(
+          texto("h3", "Distribución porcentual del indicador")
+        );
+
+        const esEicMunicipal =
+          item?.fuente === "eic" &&
+          nivelConsultado === "municipio" &&
+          esPorcentaje &&
+          filas.length === 1;
+
+        if (!esEicMunicipal) {
+          area.append(
+            texto(
+              "p",
+              "La gráfica de dona está disponible para los " +
+              "indicadores porcentuales municipales de la EIC 2025. " +
+              "Para los datos territoriales del Censo 2020, " +
+              "utiliza clasificación, distribución por rangos o tabla.",
+              "gs-module-note"
+            )
+          );
+          return;
+        }
+
+        const valor = filas[0].valor;
+
+        if (valor < 0 || valor > 100) {
+          area.append(
+            texto("p", "El porcentaje no está dentro del rango de 0 a 100.")
+          );
+          return;
+        }
+
+        const contenedor = texto("div", "", "gs-viz-dona-layout");
+
+        const grafica = texto("div", "", "gs-viz-dona-grafica");
+
+        grafica.style.background = `conic-gradient(
+          #238b86 0% ${valor}%,
+          #e4eeed ${valor}% 100%
+        )`;
+
+        grafica.setAttribute("role", "img");
+        grafica.setAttribute(
+          "aria-label",
+          `${formatoValor(valor)} del indicador seleccionado`
+        );
+
+        const centro = texto("div", "", "gs-viz-dona-centro");
+
+        centro.append(
+          texto("strong", formatoValor(valor)),
+          texto("span", "Indicador")
+        );
+
+        grafica.append(centro);
+
+        const leyenda = texto("div", "", "gs-viz-dona-leyenda");
+
+        leyenda.append(
+          texto("strong", item.nombre),
+          texto("p", `${formatoValor(valor)} en la categoría medida`),
+          texto(
+            "p",
+            `${formatoValor(100 - valor)} en el complemento ` +
+            "de respuestas válidas"
+          )
+        );
+
+        contenedor.append(grafica, leyenda);
+        area.append(contenedor);
+
+        area.append(
+          texto(
+            "p",
+            "Porcentaje municipal derivado de microdatos EIC 2025. " +
+            "El complemento se refiere al denominador válido del " +
+            "indicador, no necesariamente a toda la población " +
+            "o todas las viviendas del municipio. " +
+            "No se han calculado medidas de precisión muestral.",
+            "gs-module-note"
+          )
+        );
+
+        return;
+      }
 
       const ordenadas = [...filas].sort(
         (a, b) => b.valor - a.valor
       );
 
-      // Vista 1: clasificación de territorios.
       if (tipo === "ranking") {
         area.append(
           texto(
@@ -135,7 +223,6 @@
         );
       }
 
-      // Vista 2: distribución de frecuencias.
       if (tipo === "distribucion") {
         area.append(
           texto("h3", "Distribución de territorios por rangos")
@@ -222,7 +309,6 @@
         );
       }
 
-      // Vista 3: tabla resumida.
       if (tipo === "tabla") {
         area.append(
           texto("h3", "Tabla de resultados")

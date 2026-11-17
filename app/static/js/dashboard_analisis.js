@@ -44,17 +44,16 @@ document.addEventListener("DOMContentLoaded", () => {
       tipo: "territorial"
     },
     {
-      fuente: "eic",
-      anio: 2025,
-      claves: [
-        "piso_tierra",
-        "sin_sanitario",
-        "sin_comida",
-        "inasistencia_6a14"
-      ],
-      nivel: "municipio",
-      tipo: "municipal"
-    }
+    fuente: "eic",
+    anio: 2025,
+    claves: [
+      "sin_sanitario",
+      "desplazamiento_catastrofes",
+      "analfabetismo_15mas"
+    ],
+    nivel: "municipio",
+    tipo: "municipal"
+  }
   ];
 
   const numero = valor => Number(valor).toLocaleString(
@@ -221,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!filas.length) return null;
 
     return grafica(
-      "Condiciones sociales municipales",
+      "Otros indicadores sociales municipales",
       "EIC 2025 · Porcentajes con denominadores propios",
       filas,
       100

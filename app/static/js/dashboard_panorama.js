@@ -258,6 +258,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function cargarPanorama() {
+    panorama.querySelectorAll(".gs-panorama-error").forEach(
+      aviso => aviso.remove()
+    );
     mensaje(contenedorCenso, "Consultando indicadores censales…");
     mensaje(contenedorEic, "Consultando indicadores municipales…");
     const generacionActual = ++generacionPanorama;
@@ -276,7 +279,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const catalogo = datos.indicadores || [];
       if (generacionActual !== generacionPanorama) return;
 
-      
       const clavesCenso = [
         "pobtot",
         "psinder",
@@ -285,10 +287,10 @@ document.addEventListener("DOMContentLoaded", () => {
       ];
 
       const clavesEic = [
-        "sin_agua_entubada",
-        "sin_drenaje",
-        "sin_internet",
-        "analfabetismo_15mas"
+        "sin_comida",
+        "desplazamiento_inseguridad",
+        "dificultad_grave_caminar",
+        "inasistencia_6a14"
       ];
 
       const censales = clavesCenso
@@ -335,7 +337,6 @@ document.addEventListener("DOMContentLoaded", () => {
         mensaje(contenedorEic, "Sin resultados EIC disponibles.");
       }
 
-
       const fallos = resultados
         .map((resultado, indice) => ({
           resultado,
@@ -365,9 +366,6 @@ document.addEventListener("DOMContentLoaded", () => {
         panorama.append(aviso);
       }
 
-      panorama.querySelectorAll(".gs-panorama-error").forEach(
-        aviso => aviso.remove()
-      );
     } catch (error) {
       if (generacionActual !== generacionPanorama) return;
         mensaje(
