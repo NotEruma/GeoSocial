@@ -167,7 +167,8 @@ def consultar_valores(
 
 @router.get(
     "/indicadores/exportar",
-    dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))]
+    dependencies=[
+    Depends(requerir_permiso(Permiso.INDICADORES_CONSULTAR))]
 )
 def exportar_valores(
     fuente: str = Query(..., pattern="^(censo|eic)$"),

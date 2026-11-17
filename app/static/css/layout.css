@@ -786,3 +786,37 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+html,
+body {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#view-dashboard {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+#gsDashboard {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 110px;
+}
+
+.gs-main:has(#view-dashboard:not([hidden])) {
+  height: auto;
+  min-height: 100vh;
+  max-height: none;
+  overflow: visible;
+}
+
+#view-dashboard:not([hidden]) {
+  display: block;
+  overflow-y: visible;
+}
