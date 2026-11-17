@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="/static/css/modulos.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="/static/css/usuario.css?v=9">
-  <link rel="stylesheet" href="/static/css/gestion_usuarios.css?v=10">
-  <link rel="stylesheet" href="/static/css/tablas_explorador.css?v=10">
+  <link rel="stylesheet" href="/static/css/usuario.css">
+  <link rel="stylesheet" href="/static/css/gestion_usuarios.css">
+  <link rel="stylesheet" href="/static/css/tablas_explorador.css">
+  
   <style>
 body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}header{background:#103d48;color:white;padding:24px 5vw}header h1{margin:0 0 5px;font-size:27px}.wrap{max-width:1150px;margin:25px auto;padding:0 20px}.box{background:#fff;border:1px solid #dde5eb;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 7px #18263808}h2{margin:0 0 16px;font-size:18px}button{background:#087a74;border:0;border-radius:7px;color:white;padding:10px 15px;cursor:pointer}button:hover{background:#065d59}select,input{padding:9px;border:1px solid #c8d4dc;border-radius:7px;max-width:100%}label{display:block;margin-bottom:6px;font-weight:600} .filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end} .filters>div{min-width:180px}.muted{color:#586a78}.ok{color:#096b48}.err{color:#ad3333}.table-container{overflow:auto}table{border-collapse:collapse;width:100%;min-width:610px}td,th{text-align:left;padding:9px 12px;border-bottom:1px solid #e5eaf0}th{background:#eaf2f4}code{background:#edf1f5;padding:2px 5px;border-radius:3px}.cards{display:flex;gap:12px;flex-wrap:wrap}.card{background:#eaf5f3;padding:12px 18px;border-radius:10px} .card b{display:block;font-size:22px}#mapnotice{padding:16px;border:1px dashed #b8c8cf;border-radius:7px}
   [hidden] { display:none !important; }
@@ -258,27 +259,167 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
 
   <section id="view-carga" class="gs-view gs-view-content" data-panel="carga" hidden>
     <h2>Gestión de datos</h2>
-    <p class="muted">Importación y actualización de conjuntos de datos.</p>
+    <p class="muted">
+      Administra las fuentes estadísticas, la cartografía
+      y el estado de la base de datos de GeoSocial.
+    </p>
     <div id="adminImportSection" hidden>
-      <div class="box">
-        <h3>Importar datos censales</h3>
-        <p class="muted">Selecciona el CSV original del Censo INEGI 2020 correspondiente a Veracruz. GeoSocial seleccionará las variables y localidades urbanas de Coatzacoalcos.</p>
-        <label for="archivoCenso">Archivo original de INEGI (.csv)</label>
-        <input type="file" id="archivoCenso" accept=".csv,text/csv">
-        <button id="importBtn" type="button">Validar e importar</button>
+    <div class="box">
+      <h3>Importar datos</h3>
+      <p class="muted">
+        Importa o actualiza las fuentes estadísticas utilizadas
+        por GeoSocial. Selecciona los archivos originales del INEGI.
+      </p>
+
+      <section class="gs-import-card">
+        <div class="gs-import-card-head">
+          <div>
+            <h4>Censo de Población y Vivienda 2020</h4>
+            <p class="muted">
+              Principales resultados por AGEB y manzana urbana
+              de Veracruz de Ignacio de la Llave.
+            </p>
+          </div>
+
+          <span class="gs-import-badge">INEGI · 2020</span>
+        </div>
+
+        <div class="gs-import-meta">
+          <div>
+            <span class="gs-import-meta-label">
+              Archivo original
+            </span>
+            <strong>RESAGEBURB_30CSV20.csv</strong>
+          </div>
+
+          <div>
+            <span class="gs-import-meta-label">
+              Cobertura procesada
+            </span>
+            <strong>
+              Localidades urbanas, AGEB y manzanas de Coatzacoalcos
+            </strong>
+          </div>
+        </div>
+        
+        <div class="gs-carga-alternativas" id="censoModalidades">
+
+          <div class="gs-carga-opcion" id="censoOpcionZip">
+            <h5>Paquete ZIP original</h5>
+            <p class="muted">
+              Sube directamente el archivo descargado del INEGI.
+            </p>
+            <small>RESAGEBURB_30_2020_csv.zip</small>
+
+            <label for="censoZip">Seleccionar ZIP</label>
+            <input id="censoZip" type="file" accept=".zip">
+          </div>
+
+          <div class="gs-carga-o" aria-hidden="true">
+            <span>o</span>
+          </div>
+
+          <div class="gs-carga-opcion" id="censoOpcionCsv">
+            <h5>Archivo CSV extraído</h5>
+            <p class="muted">
+              Utiliza el CSV si ya descomprimiste el paquete.
+            </p>
+            <small>RESAGEBURB_30CSV20.csv</small>
+
+            <label for="archivoCenso">Seleccionar CSV</label>
+            <input id="archivoCenso" type="file" accept=".csv,text/csv">
+          </div>
+        </div>
+
+        <button
+          id="censoLimpiarSeleccion"
+          class="gs-carga-limpiar"
+          type="button"
+        >
+          Cambiar modalidad
+        </button>
+
+        <div class="gs-import-actions">
+          <button id="importBtn" type="button">
+            Validar e importar
+          </button>
+        </div>
+
         <p id="importState" class="muted" role="status"></p>
-      </div>
+      </section>
+
+      <div id="importacionEIC2025"></div>
+    </div>
+
       <div class="box">
-        <h3>Conjuntos censales importados</h3>
+        <h3>Conjuntos de datos importados</h3>
         <p class="muted">Al eliminar un conjunto se conservarán las geometrías de PostGIS y los archivos originales.</p>
         <button id="actualizarConjuntos" type="button">Actualizar lista</button>
         <div id="listaConjuntos" aria-live="polite"></div>
       </div>
     </div>
+    
     <div class="box">
       <h3>Cartografía</h3>
-      <p class="muted">Próximamente podrás validar e importar geometrías desde esta sección.</p>
+      <p class="muted">
+        Importa o actualiza las geometrías oficiales del
+        Marco Geoestadístico del INEGI.
+      </p>
+
+      <section class="gs-import-card">
+        <div class="gs-import-card-head">
+          <div>
+            <h4>Marco Geoestadístico de Veracruz</h4>
+            <p class="muted">
+              Cartografía oficial utilizada para representar
+              las AGEB urbanas y manzanas de Coatzacoalcos.
+            </p>
+          </div>
+
+          <span class="gs-import-badge">INEGI · 2020</span>
+        </div>
+
+        <div class="gs-import-meta">
+          <div>
+            <span class="gs-import-meta-label">
+              Archivo ZIP original
+            </span>
+            <strong>30_veracruzignaciodelallave.zip</strong>
+          </div>
+
+          <div>
+            <span class="gs-import-meta-label">
+              Capas utilizadas
+            </span>
+            <strong>AGEB urbana (30a) y manzana (30m)</strong>
+          </div>
+        </div>
+
+        <label for="cartografiaZip" class="gs-import-label">
+          Seleccionar paquete ZIP
+        </label>
+
+        <input
+          id="cartografiaZip"
+          type="file"
+          accept=".zip,application/zip"
+        >
+
+        <p class="muted">
+          Se actualizarán las geometrías de las unidades
+          registradas sin eliminar sus datos censales.
+        </p>
+
+        <div class="gs-import-actions">
+          <button id="cartografiaImportBtn" type="button">
+            Validar e importar cartografía
+          </button>
+        </div>
+
+        <p id="cartografiaImportState" class="muted" role="status"></p>
+      </section>
     </div>
+
     <div class="box">
       <h3>Estado de la base de datos</h3>
       <button id="healthBtn" type="button">Comprobar conexión</button>
@@ -346,14 +487,17 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
 <script src="/static/js/header.js" defer></script>
 <script src="/static/js/navegacion.js" defer></script>
 <script src="/static/js/panel.js" defer></script>
-<script src="/static/js/mapa.js?v=4"></script>
+<script src="/static/js/mapa.js"></script>
 <script src="/static/js/datos.js" defer></script>
 <script src="/static/js/eic2025_carga.js"></script>
-<script src="/static/js/dashboard.js?v=1" defer></script>
-<script src="/static/js/usuario.js?v=9" defer></script>
-<script src="/static/js/gestion_usuarios.js?v=10" defer></script>
-<script src="/static/js/tablas_explorador.js?v=10" defer></script>
+<script src="/static/js/dashboard.js" defer></script>
+<script src="/static/js/usuario.js" defer></script>
+<script src="/static/js/gestion_usuarios.js" defer></script>
+<script src="/static/js/tablas_explorador.js" defer></script>
+<script src="/static/js/datos_modalidades.js" defer></script>
+<script src="/static/js/cartografia_carga.js" defer></script>
 <script>
+
 document.addEventListener("DOMContentLoaded", () => {
     if (window.lucide) {
         lucide.createIcons();

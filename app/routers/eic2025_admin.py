@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from app.core.auth import requerir_permiso
 from app.core.permissions import Permiso
+from app.services.archivos_comprimidos import csv_desde_zip
 from app.services.eic2025_carga import importar_csv_eic2025
 
 logger = logging.getLogger(__name__)
@@ -10,13 +11,23 @@ router = APIRouter(prefix='/api/admin/datos', tags=['Administración - EIC 2025'
 
 @router.post('/eic-2025', dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))])
 def subir_eic2025(
-    viviendas: UploadFile = File(...),
-    personas: UploadFile = File(...),
+    viviendas: UploadFile | None = File(None),
+    personas: UploadFile | None = File(None),
+    paquete: UploadFile | None = File(None),
     confirmar: bool = Form(False),
 ):
     if not confirmar:
         raise HTTPException(400, 'Debes confirmar la actualización EIC 2025.')
     try:
+        if paquete is not None:
+            if viviendas is not None or personas is not None:
+                raise ValueError('Selecciona el ZIP o los dos CSV; no ambas modalidades.')
+            with csv_desde_zip(paquete, {
+                'viviendas': 'Viviendas30.csv', 'personas': 'Personas30.csv',
+            }) as csvs:
+                return importar_csv_eic2025(csvs['viviendas'], csvs['personas'])
+        if viviendas is None or personas is None:
+            raise ValueError('Sube eic2025_micro_30_csv.zip o ambos archivos Viviendas.csv y Personas.csv.')
         return importar_csv_eic2025(viviendas, personas)
     except (ValueError, UnicodeError, csv.Error) as exc:
         raise HTTPException(422, str(exc)) from None
@@ -24,5 +35,6 @@ def subir_eic2025(
         logger.exception('Error al actualizar EIC 2025')
         raise HTTPException(500, 'No se completó la importación EIC 2025.') from None
     finally:
-        viviendas.file.close()
-        personas.file.close()
+        for subida in (viviendas, personas, paquete):
+            if subida is not None:
+                subida.file.close()

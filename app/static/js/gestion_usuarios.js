@@ -1,12 +1,15 @@
 "use strict";
 (() => {
   const inicio = () => {
+    if (window.__gsGestionUsuariosInicializado) return;
+    window.__gsGestionUsuariosInicializado = true;
     const perfil = null;
     const gestion = document.getElementById("gsGestionUsuarios");
     if (!perfil && !gestion) return;
     const API = "/api/admin/gestion-usuarios";
     const token = () => window.GeoSocialSesion?.token();
     const sesion = { usuario: null };
+    let versionGestion = 0;
     const nodo = (tag, texto, clase) => {
       const e = document.createElement(tag);
       if (texto !== undefined) e.textContent = String(texto);
@@ -229,15 +232,26 @@
         perfil.append(encabezado, actual, nueva, guardar, mensaje);
       } catch(e) { perfil.append(nodo("p", e.message)); }
     }
+
     async function pintarGestion() {
       if (!gestion) return;
+      const versionActual = ++versionGestion;
       gestion.replaceChildren(nodo("h2", "Gestión de usuarios"));
       const mensaje = nodo("p", "", "gs-gu-msg");
       gestion.append(mensaje);
       if (!token()) { mensaje.textContent="Inicia sesión como administrador."; return; }
       let usuarios;
-      try { usuarios = await request(API); }
-      catch(e) { mensaje.textContent=e.message; return; }
+
+      try {
+        usuarios = await request(API);
+      } catch (e) {
+        if (versionActual === versionGestion) {
+          mensaje.textContent = e.message;
+        }
+        return;
+      }
+
+      if (versionActual !== versionGestion) return;
 
       const cabecera = nodo("div", undefined, "gs-gu-toolbar");
 

@@ -39,7 +39,7 @@ def _copiar_csv(archivo, destino: Path):
                 break
             bytes_total += len(bloque)
             if bytes_total > MAX_BYTES_POR_CSV:
-                raise ValueError('Un CSV supera el límite de 400 MiB.')
+                raise ValueError('Un CSV supera el límite de 2 GiB.')
             salida.write(bloque)
     if bytes_total == 0:
         raise ValueError('Se recibió un CSV vacío.')

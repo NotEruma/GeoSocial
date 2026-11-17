@@ -5,6 +5,7 @@ from pyproj import CRS, Transformer
 from shapely.geometry import shape, MultiPolygon, Polygon
 from shapely.ops import transform
 from app.core.cobertura import PREFIJOS_LOCALIDADES
+from contextlib import nullcontext
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,12 +26,15 @@ def pertenece_a_cobertura(cvegeo: str) -> bool:
 class CartografiaService:
 
     @staticmethod
-    def obtener_claves_shapefile(nivel: str) -> set[str]:
+    def obtener_claves_shapefile(
+        nivel: str,
+        carpeta: Path | None = None
+    ) -> set[str]:
   
         if nivel not in CAPAS:
             raise ValueError("Nivel geográfico no válido")
 
-        archivo = CARTOGRAFIA / CAPAS[nivel]
+        archivo = (carpeta if carpeta is not None else CARTOGRAFIA) / CAPAS[nivel]
 
         if not archivo.is_file():
             raise FileNotFoundError(
@@ -91,7 +95,11 @@ class CartografiaService:
         }
 
     @classmethod
-    def validar_correspondencias(cls, nivel: str):
+    def validar_correspondencias(
+        cls,
+        nivel: str,
+        carpeta: Path | None = None
+    ):
         """Compara claves INEGI y PostgreSQL."""
 
         claves_mapa = cls.obtener_claves_shapefile(nivel)
@@ -111,12 +119,17 @@ class CartografiaService:
         }
 
     @classmethod
-    def importar_geometrias(cls, nivel: str):
+    def importar_geometrias(
+        cls,
+        nivel: str,
+        carpeta: Path | None = None,
+        conexion=None
+    ):
 
         if nivel not in CAPAS:
             raise ValueError("Nivel geográfico no válido")
 
-        archivo = CARTOGRAFIA / CAPAS[nivel]
+        archivo = (carpeta if carpeta is not None else CARTOGRAFIA) / CAPAS[nivel]
         archivo_prj = archivo.with_suffix(".prj")
 
         if not archivo.is_file() or not archivo_prj.is_file():
@@ -135,7 +148,7 @@ class CartografiaService:
             always_xy=True
         )
 
-        validacion = cls.validar_correspondencias(nivel)
+        validacion = cls.validar_correspondencias(nivel, carpeta)
 
         if validacion["sin_datos_censales"]:
             raise ValueError(
@@ -150,7 +163,7 @@ class CartografiaService:
             str(archivo),
             encoding="latin-1"
         ) as shp:
-            with connect() as conn:
+            with (nullcontext(conexion) if conexion is not None else connect()) as conn:
                 with conn.cursor() as cur:
 
                     for indice, registro in enumerate(

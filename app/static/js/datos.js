@@ -130,56 +130,155 @@ document.addEventListener("DOMContentLoaded", () => {
         `No se pudieron consultar los indicadores: ${error.message}`;
     }
   }
-
-  async function listar() {
-    if (!token()) return;
-
-    void listarEIC2025();
-
-    listado.textContent = "Consultando conjuntos...";
-    try {
-      const response = await fetch(`${API}/conjuntos`, {headers: autorizado()});
-      const conjuntos = await respuestaJSON(response);
-      listado.replaceChildren();
-      if (!conjuntos.length) {
-        listado.textContent = "No hay conjuntos censales importados.";
-        return;
-      }
-      for (const item of conjuntos) {
-        const fila = document.createElement("div");
-        fila.className = "gs-dataset-row";
-        const info = document.createElement("div");
-        const titulo = document.createElement("strong");
-        titulo.textContent = `${item.nombre} · ${item.anio_referencia}`;
-        const detalle = document.createElement("div");
-        detalle.textContent = `${item.registros} registros · ${item.nombre_archivo || "sin nombre"}`;
-        info.append(titulo, detalle);
-        const eliminar = document.createElement("button");
-        eliminar.type = "button";
-        eliminar.textContent = "Eliminar conjunto";
-        eliminar.className = "gs-delete-dataset";
-        eliminar.addEventListener("click", async () => {
-          if (!confirm(`¿Eliminar SOLO este conjunto y sus ${item.registros} registros?\nSe conservarán las geometrías y el CSV original.`)) return;
-          eliminar.disabled = true;
-          try {
-            const response = await fetch(`${API}/conjuntos/${item.id}?confirmar=true`, {
-              method: "DELETE", headers: autorizado()
-            });
-            const result = await respuestaJSON(response);
-            estado.textContent = `Eliminado: ${result.registros_eliminados} registros. Cartografía conservada.`;
-            await listar();
-          } catch (error) {
-            estado.textContent = error.message;
-            eliminar.disabled = false;
-          }
-        });
-        fila.append(info, eliminar);
-        listado.append(fila);
-      }
-    } catch (error) {
-      listado.textContent = `No se pudo consultar: ${error.message}`;
-    }
+  
+document.addEventListener(
+  "geosocial:datos-actualizados",
+  () => {
+    void listar();
   }
+);
+
+async function listar() {
+  if (!token()) return;
+
+  listado.textContent = "Consultando conjuntos de datos...";
+
+  const filas = document.createDocumentFragment();
+
+  try {
+    // Censo 2020: conjuntos registrados.
+    const response = await fetch(
+      `${API}/conjuntos`,
+      { headers: autorizado(), cache: "no-store" }
+    );
+
+    const conjuntos = await respuestaJSON(response);
+
+    for (const item of conjuntos) {
+      const fila = document.createElement("div");
+      fila.className = "gs-dataset-row";
+
+      const info = document.createElement("div");
+
+      const titulo = document.createElement("strong");
+      titulo.textContent =
+        `${item.nombre} · ${item.anio_referencia}`;
+
+      const detalle = document.createElement("p");
+      detalle.className = "muted";
+      detalle.textContent =
+        `${item.registros} registros · ` +
+        `${item.nombre_archivo || "Archivo no especificado"}`;
+
+      info.append(titulo, detalle);
+
+      const eliminar = document.createElement("button");
+      eliminar.type = "button";
+      eliminar.textContent = "Eliminar conjunto";
+      eliminar.className = "gs-delete-dataset";
+
+      eliminar.addEventListener("click", async () => {
+        if (!confirm(
+          `¿Eliminar SOLO este conjunto y sus ` +
+          `${item.registros} registros?\n` +
+          `Se conservarán las geometrías.`
+        )) return;
+
+        eliminar.disabled = true;
+
+        try {
+          const respuesta = await fetch(
+            `${API}/conjuntos/${item.id}?confirmar=true`,
+            {
+              method: "DELETE",
+              headers: autorizado()
+            }
+          );
+
+          const resultado = await respuestaJSON(respuesta);
+
+          estado.textContent =
+            `Eliminados ${resultado.registros_eliminados} registros.`;
+
+          await listar();
+
+        } catch (error) {
+          estado.textContent = error.message;
+          eliminar.disabled = false;
+        }
+      });
+
+      fila.append(info, eliminar);
+      filas.append(fila);
+    }
+
+  } catch (error) {
+    const aviso = document.createElement("p");
+    aviso.className = "err";
+    aviso.textContent =
+      `No se pudo consultar el Censo 2020: ${error.message}`;
+
+    filas.append(aviso);
+  }
+
+  try {
+    const response = await fetch(
+      "/api/encuestas/eic2025/indicadores?cvegeo=30039",
+      {
+        headers: autorizado(),
+        cache: "no-store"
+      }
+    );
+
+    const datos = await respuestaJSON(response);
+    const indicadores = datos.indicadores || [];
+
+    if (indicadores.length > 0) {
+      const fila = document.createElement("div");
+      fila.className = "gs-dataset-row gs-dataset-eic";
+
+      const info = document.createElement("div");
+
+      const titulo = document.createElement("strong");
+      titulo.textContent = "Encuesta Intercensal · 2025";
+
+      const detalle = document.createElement("p");
+      detalle.className = "muted";
+      detalle.textContent =
+        `${indicadores.length} indicadores municipales · ` +
+        `Coatzacoalcos (30039)`;
+
+      const aviso = document.createElement("small");
+      aviso.className = "gs-dataset-note";
+      aviso.textContent =
+        "Resultados preliminares. No representan AGEB ni manzanas.";
+
+      info.append(titulo, detalle, aviso);
+
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "gs-dataset-badge";
+      etiqueta.textContent = "Importado";
+
+      fila.append(info, etiqueta);
+      filas.append(fila);
+    }
+
+  } catch (error) {
+    const aviso = document.createElement("p");
+    aviso.className = "err";
+    aviso.textContent =
+      `No se pudo consultar la EIC 2025: ${error.message}`;
+    filas.append(aviso);
+  }
+
+  listado.replaceChildren();
+
+  if (!filas.childNodes.length) {
+    listado.textContent = "No hay conjuntos de datos disponibles.";
+  } else {
+    listado.append(filas);
+  }
+}
 
   cargar.addEventListener("click", async () => {
     const seleccionado = archivo.files?.[0];

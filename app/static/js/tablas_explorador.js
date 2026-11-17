@@ -58,6 +58,7 @@
       head.append(copy);
       root.append(head);
     }
+
     function barraVista() {
       const zona = nodo("div", "gt-vistas");
       for (const [modo, icono, nombre] of [["cuadricula", "▦", "Cuadrícula"],["lista", "☷", "Lista"]]) {
@@ -67,6 +68,7 @@
       }
       return zona;
     }
+
     function renderFuentes() {
       cabecera("Tablas de datos", "Selecciona un conjunto estadístico para explorar sus indicadores y registros.");
       const barra = nodo("div", "gt-toolbar");
@@ -84,6 +86,7 @@
       if (!fuentes().length) listado.append(nodo("p", "gt-muted", "El catálogo aún no tiene fuentes disponibles."));
       root.append(listado);
     }
+
     function renderIndicadores() {
       root.append(boton("← Volver a fuentes", () => { state.fuente = null; state.indicador = null; render(); }, "gt-volver"));
       cabecera(`${nombreFuente(state.fuente.fuente)} ${state.fuente.anio}`, "Elige un indicador para consultar sus valores por territorio.");
@@ -117,10 +120,85 @@
       }
       actualizarListado();
     }
+
     function elegirNivel(item) {
       const disponibles = Array.isArray(item.niveles) ? item.niveles : [];
       return nivelesOrdenados.find(n => disponibles.includes(n)) || disponibles[0] || "municipio";
     }
+
+    async function descargarResultados(formato, botonDescarga) {
+      if (!state.indicador || !state.fuente) return;
+
+      const item = state.indicador;
+
+      const params = new URLSearchParams({
+        fuente: item.fuente,
+        anio: String(item.anio),
+        indicador: item.clave,
+        nivel: state.nivel,
+        formato
+      });
+
+      const jwt = window.GeoSocialSesion?.token?.();
+
+      if (!jwt) {
+        alert("Debes iniciar sesión para exportar resultados.");
+        return;
+      }
+
+      const textoOriginal = botonDescarga.textContent;
+      botonDescarga.disabled = true;
+      botonDescarga.textContent = "Preparando archivo…";
+
+      try {
+        const respuesta = await fetch(
+          `/api/indicadores/exportar?${params}`,
+          {
+            headers: {
+              Authorization: `Bearer ${jwt}`
+            },
+            cache: "no-store"
+          }
+        );
+
+        if (!respuesta.ok) {
+          const error = await respuesta.json().catch(() => ({}));
+          throw new Error(
+            typeof error.detail === "string"
+              ? error.detail
+              : `Error HTTP ${respuesta.status}`
+          );
+        }
+
+        const archivo = await respuesta.blob();
+        const url = URL.createObjectURL(archivo);
+
+        const nombreSeguro = item.clave.replace(
+          /[^a-zA-Z0-9_-]/g,
+          "_"
+        );
+
+        const nombreArchivo =
+          `GeoSocial_${item.fuente}_${item.anio}_` +
+          `${nombreSeguro}_${state.nivel}.${formato}`;
+
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = nombreArchivo;
+        document.body.append(enlace);
+        enlace.click();
+        enlace.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      } catch (error) {
+        alert(`No se pudo exportar: ${error.message}`);
+      } finally {
+        botonDescarga.disabled = false;
+        botonDescarga.textContent = textoOriginal;
+      }
+    }
+
     function renderDetalle() {
       root.append(boton("← Volver a indicadores", () => { controlador?.abort(); state.indicador = null; state.error = ""; state.aviso = ""; render(); }, "gt-volver"));
       cabecera(state.indicador.nombre || state.indicador.clave, `${nombreFuente(state.fuente.fuente)} ${state.fuente.anio} · ${state.indicador.grupo || "Indicador"}`);
@@ -139,6 +217,52 @@
       if (state.error) { root.append(nodo("p", "gt-error", state.error)); return; }
       if (state.aviso) root.append(nodo("p", "gt-aviso", state.aviso));
       root.append(nodo("p", "gt-muted", `${state.resultados.length} registros recibidos${state.totalApi !== null && state.totalApi !== state.resultados.length ? ` · total reportado por API: ${state.totalApi}` : ""}`));
+
+      const exportacion = nodo("div", "gt-exportacion");
+
+      const informacionExportacion = nodo(
+        "div",
+        "gt-exportacion-info"
+      );
+
+      informacionExportacion.append(
+        nodo("strong", "", "Exportar resultados"),
+        nodo(
+          "p",
+          "gt-muted",
+          "Descarga todos los registros del indicador y " +
+          "nivel geográfico seleccionados."
+        )
+      );
+
+      const accionesExportacion = nodo(
+        "div",
+        "gt-exportacion-acciones"
+      );
+
+      const botonCsv = boton(
+        "↓ Exportar CSV",
+        () => descargarResultados("csv", botonCsv),
+        "gt-exportar-csv"
+      );
+
+      const botonExcel = boton(
+        "↓ Exportar Excel",
+        () => descargarResultados("xlsx", botonExcel),
+        "gt-exportar-excel"
+      );
+
+      botonCsv.disabled = state.resultados.length === 0;
+      botonExcel.disabled = state.resultados.length === 0;
+
+      accionesExportacion.append(botonCsv, botonExcel);
+      exportacion.append(
+        informacionExportacion,
+        accionesExportacion
+      );
+
+      root.append(exportacion);
+
       const contenedor = nodo("div", "gt-tabla-scroll");
       const tabla = nodo("table", "gt-tabla");
       const thead = nodo("thead"); const thr = nodo("tr");
@@ -148,7 +272,17 @@
       const comienzo = state.pagina * state.porPagina;
       for (const item of state.resultados.slice(comienzo, comienzo + state.porPagina)) {
         const tr = nodo("tr");
-        tr.append(nodo("td", "", texto(item.cvegeo)), nodo("td", "gt-num", formatear(item.valor)), nodo("td", "", texto(item.estado)));
+        const estadoVisible =
+          state.fuente.fuente === "eic" &&
+          item.estado === "preliminar"
+            ? "Procesado · Referencia municipal"
+            : texto(item.estado);
+
+        tr.append(
+          nodo("td", "", texto(item.cvegeo)),
+          nodo("td", "gt-num", formatear(item.valor)),
+          nodo("td", "", estadoVisible)
+        );
         tbody.append(tr);
       }
       tabla.append(tbody); contenedor.append(tabla); root.append(contenedor);
@@ -161,21 +295,33 @@
         pie.append(anterior,nodo("span", "", `Página ${state.pagina+1} de ${paginas}`),siguiente);
         root.append(pie);
       }
-      if (state.indicador.estado === "preliminar" || state.fuente.fuente === "eic") {
-        root.append(nodo("p", "gt-nota", "Los resultados de encuesta pueden ser preliminares y no representan mediciones por manzana o AGEB."));
+      if (state.fuente.fuente === "eic") {
+        root.append(
+          nodo(
+            "p",
+            "gt-nota",
+            "Referencia municipal complementaria obtenida de los microdatos " +
+            "de la Encuesta Intercensal 2025. Los indicadores fueron calculados " +
+            "por GeoSocial y no cuentan con medidas de precisión muestral. " +
+            "No se utilizan para el análisis de vulnerabilidad por AGEB o manzana."
+          )
+        );
       }
     }
+
     function render() {
       root.replaceChildren();
       if (state.indicador) renderDetalle();
       else if (state.fuente) renderIndicadores();
       else renderFuentes();
     }
+
     async function jsonSeguro(response) {
       let body = null; try {body = await response.json();} catch {}
       if (!response.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `Error HTTP ${response.status}`);
       return body;
     }
+
     async function cargarCatalogo() {
       root.replaceChildren(nodo("p", "gt-muted", "Consultando fuentes disponibles…"));
       try {
@@ -185,6 +331,7 @@
         render();
       } catch (e) { root.replaceChildren(nodo("p", "gt-error", `No fue posible cargar el catálogo: ${e.message}`)); }
     }
+
     async function cargarValores() {
       controlador?.abort();
       const actual = new AbortController(); controlador = actual;

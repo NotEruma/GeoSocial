@@ -43,3 +43,84 @@
 .gt-error {padding:16px;border:1px solid #f2c2c2;background:#fff5f5;color:#a33c3c;border-radius:12px}
 .gt-aviso,.gt-nota {padding:12px 15px;background:#f2f8f7;border-left:3px solid #2fa8a1;color:#3d656b;border-radius:8px}
 @media(max-width:600px){#gsTablasExplorador {padding-bottom:120px}.gt-card {min-height:105px}.gt-grid-indicadores {grid-template-columns:repeat(2,minmax(0,1fr))}.gt-indicador {padding:14px;min-height:145px}.gt-toolbar {align-items:stretch}.gt-vistas {width:max-content}.gt-card strong {font-size:.9rem}}
+
+.gt-exportacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 18px 20px;
+  margin: 16px 0 20px;
+  border: 1px solid #d9e6e8;
+  border-radius: 14px;
+  background: #f8fbfb;
+}
+
+.gt-exportacion-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.gt-exportacion-info strong {
+  color: #143642;
+  font-size: 1rem;
+}
+
+.gt-exportacion-info p {
+  margin: 5px 0 0;
+  font-size: .88rem;
+}
+
+.gt-exportacion-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gt-exportar-csv,
+.gt-exportar-excel {
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.gt-exportar-csv {
+  background: #238b86;
+  color: white;
+}
+
+.gt-exportar-csv:hover {
+  background: #176e6a;
+}
+
+.gt-exportar-excel {
+  background: #e4f2ed;
+  color: #176347;
+  border: 1px solid #b9d9cc;
+}
+
+.gt-exportar-excel:hover {
+  background: #d5e9de;
+}
+
+.gt-exportacion-acciones button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .gt-exportacion {
+    align-items: stretch;
+  }
+
+  .gt-exportacion-acciones {
+    width: 100%;
+  }
+
+  .gt-exportacion-acciones .gt-btn {
+    flex: 1;
+  }
+}
