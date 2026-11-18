@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let esAdministrador = false;
 
-    function abrirSeccion(nombre) {
+    function abrirSeccion(nombre, zona = null) {
         if (
             (nombre === "carga" || nombre === "gestion") &&
             !esAdministrador
@@ -40,9 +40,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.dispatchEvent(
                     new Event("geosocial:mapa-visible")
                 );
+                if (zona) {
+                    document.dispatchEvent(new CustomEvent(
+                        "geosocial:localizar-zona",
+                        { detail: zona }
+                    ));
+                }
             });
         }
     }
+
+    // Permite abrir el mapa desde cualquier CVEGEO del Dashboard.
+    document.addEventListener("geosocial:ir-zona", evento => {
+        const zona = evento.detail;
+        if (!zona || !["ageb", "manzana"].includes(zona.nivel)) return;
+        abrirSeccion("mapa", zona);
+    });
 
     for (const boton of botones) {
         boton.addEventListener("click", () => {

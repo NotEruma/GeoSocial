@@ -10,15 +10,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   seccion.innerHTML = `
     <div class="gs-analisis-encabezado">
-      <h3>Análisis visual complementario</h3>
-      <p>Otros indicadores sociales disponibles en GeoSocial.</p>
+      <h3>Zonas con mayor concentración relativa de carencias</h3>
+      <p>Clasificación exploratoria de AGEB y manzanas urbanas con coincidencia de valores altos en indicadores sociales.</p>
     </div>
     <div class="gs-analisis-grid" data-analisis="graficas"></div>
     <p class="gs-analisis-nota">
-      Censo 2020: valores absolutos por AGEB, no tasas de
-      vulnerabilidad. EIC 2025: porcentajes municipales
-      derivados de microdatos, sin medidas de precisión
-      muestral calculadas por GeoSocial.
+      Censo 2020. Se promedian posiciones percentilares de ocho indicadores
+      censales desfavorables, con al menos 70 % de valores disponibles.
+      Los resultados se calculan independientemente para AGEB y manzanas.
+      Son puntuaciones exploratorias basadas en valores absolutos,
+      sensibles al tamaño de las unidades; no representan tasas ni un
+      índice de vulnerabilidad social validado.
     </p>
   `;
 
@@ -29,31 +31,8 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   const configuracion = [
-    {
-      fuente: "censo",
-      anio: 2020,
-      clave: "p_60ymas",
-      nivel: "ageb",
-      tipo: "territorial"
-    },
-    {
-      fuente: "censo",
-      anio: 2020,
-      clave: "p15ym_an",
-      nivel: "ageb",
-      tipo: "territorial"
-    },
-    {
-    fuente: "eic",
-    anio: 2025,
-    claves: [
-      "sin_sanitario",
-      "desplazamiento_catastrofes",
-      "analfabetismo_15mas"
-    ],
-    nivel: "municipio",
-    tipo: "municipal"
-  }
+    { fuente: "censo", anio: 2020, nivel: "ageb", tipo: "concentracion" },
+    { fuente: "censo", anio: 2020, nivel: "manzana", tipo: "concentracion" }
   ];
 
   const numero = valor => Number(valor).toLocaleString(
@@ -66,34 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
     el.className = clase;
     el.textContent = contenido;
     return el;
-  }
-
-  async function solicitar(item) {
-    const p = new URLSearchParams({
-      fuente: item.fuente,
-      anio: item.anio,
-      indicador: item.clave,
-      nivel: item.nivel,
-      limit: "10000"
-    });
-
-    const token = window.GeoSocialSesion?.token?.();
-
-    const respuesta = await fetch(
-      `/api/indicadores/valores?${p}`,
-      {
-        headers: token
-          ? { Authorization: `Bearer ${token}` }
-          : {},
-        cache: "no-store"
-      }
-    );
-
-    if (!respuesta.ok) {
-      throw new Error(`HTTP ${respuesta.status}`);
-    }
-
-    return respuesta.json();
   }
 
   function grafica(titulo, subtitulo, filas, maximo = null) {
@@ -119,10 +70,20 @@ document.addEventListener("DOMContentLoaded", () => {
         "gs-analisis-fila"
       );
 
-      cabecera.append(
-        elemento("span", fila.etiqueta),
-        elemento("strong", fila.texto)
-      );
+      const etiqueta = elemento("span", "");
+      if (fila.cvegeo && ["ageb", "manzana"].includes(fila.nivel)) {
+        const boton = elemento("button", fila.etiqueta, "gs-cvegeo-enlace");
+        boton.type = "button";
+        boton.dataset.cvegeo = fila.cvegeo;
+        boton.dataset.nivel = fila.nivel;
+        boton.title = `Localizar ${fila.etiqueta} en el mapa`;
+        boton.setAttribute("aria-label", boton.title);
+        // El evento es capturado por el panorama sin duplicar escuchas.
+        etiqueta.append(boton);
+      } else {
+        etiqueta.textContent = fila.etiqueta;
+      }
+      cabecera.append(etiqueta, elemento("strong", fila.texto));
 
       const pista = elemento(
         "div",
@@ -151,79 +112,28 @@ document.addEventListener("DOMContentLoaded", () => {
     return card;
   }
 
-  async function cargarTerritorial(config, catalogo) {
-    const item = catalogo.find(i =>
-      i.fuente === config.fuente &&
-      Number(i.anio) === config.anio &&
-      i.clave === config.clave &&
-      i.niveles?.includes(config.nivel)
-    );
-
-    if (!item) return null;
-
-    const datos = await solicitar(config);
-
-    const filas = (datos.resultados || [])
-      .filter(r => typeof r.valor === "number" &&
-                   Number.isFinite(r.valor))
-      .sort((a, b) => b.valor - a.valor)
-      .slice(0, 7)
-      .map(r => ({
-        etiqueta: `AGEB ${r.cvegeo}`,
-        valor: r.valor,
-        texto: numero(r.valor)
-      }));
-
-    if (!filas.length) return null;
-
-    return grafica(
-      item.nombre,
-      "Censo 2020 · Siete AGEB con mayores valores",
-      filas
-    );
-  }
-
-  async function cargarMunicipal(config, catalogo) {
-    const items = config.claves
-      .map(clave => catalogo.find(i =>
-        i.fuente === "eic" &&
-        Number(i.anio) === 2025 &&
-        i.clave === clave &&
-        i.niveles?.includes("municipio")
-      ))
-      .filter(Boolean);
-
-    const resultados = await Promise.allSettled(
-      items.map(item => solicitar({
-        fuente: "eic",
-        anio: 2025,
-        clave: item.clave,
-        nivel: "municipio"
-      }))
-    );
-
-    const filas = resultados.flatMap((resultado, indice) => {
-      if (resultado.status !== "fulfilled") return [];
-
-      const valor = resultado.value.resultados?.[0]?.valor;
-
-      if (typeof valor !== "number" ||
-          !Number.isFinite(valor)) return [];
-
-      return [{
-        etiqueta: items[indice].nombre,
-        valor,
-        texto: `${numero(valor)} %`
-      }];
+  async function cargarConcentracion(config) {
+    const parametros = new URLSearchParams({ nivel: config.nivel });
+    const respuesta = await fetch(`/api/mapa/concentracion?${parametros}`, {
+      cache: "no-store"
     });
-
+    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+    const datos = await respuesta.json();
+    const filas = (datos.ranking || []).map(r => ({
+      etiqueta: `${config.nivel === "ageb" ? "AGEB" : "Manzana"} ${r.cvegeo}`,
+      cvegeo: r.cvegeo,
+      nivel: config.nivel,
+      valor: r.puntuacion,
+      texto: `${numero(r.puntuacion)} / 100`
+    }));
     if (!filas.length) return null;
-
     return grafica(
-      "Otros indicadores sociales municipales",
-      "EIC 2025 · Porcentajes con denominadores propios",
-      filas,
-      100
+      config.nivel === "ageb"
+        ? "AGEB con mayor concentración relativa de carencias"
+        : "Manzanas con mayor concentración relativa de carencias",
+      `Censo 2020 · ${datos.indicadores.length} indicadores · ` +
+      `${datos.unidades_evaluadas} unidades evaluadas · 7 destacadas`,
+      filas, 100
     );
   }
 
@@ -241,22 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     try {
-      const respuesta = await fetch(
-        "/api/catalogo/indicadores",
-        { cache: "no-store" }
-      );
-
-      if (!respuesta.ok) {
-        throw new Error(`HTTP ${respuesta.status}`);
-      }
-
-      const datos = await respuesta.json();
-
-      const tareas = configuracion.map(config =>
-        config.tipo === "territorial"
-          ? cargarTerritorial(config, datos.indicadores || [])
-          : cargarMunicipal(config, datos.indicadores || [])
-      );
+      const tareas = configuracion.map(config => cargarConcentracion(config));
 
       const resultados = await Promise.allSettled(tareas);
 

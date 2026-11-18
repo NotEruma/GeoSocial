@@ -467,3 +467,323 @@
     width: 100%;
   }
 }
+
+/* Carruseles circulares de indicadores */
+#gsDashboardPanorama .gs-panorama-navegacion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin: 0 0 10px;
+}
+#gsDashboardPanorama .gs-panorama-navegacion button {
+  padding: 7px 13px;
+  border: 1px solid #bcd8d6;
+  border-radius: 9px;
+  background: #fff;
+  color: #176e6a;
+  font-size: .81rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+#gsDashboardPanorama .gs-panorama-navegacion button:hover:not(:disabled) {
+  background: #edf7f5;
+}
+#gsDashboardPanorama .gs-panorama-navegacion button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+#gsDashboardPanorama .gs-panorama-contador {
+  color: #647c84;
+  font-size: .8rem;
+  white-space: nowrap;
+}
+#gsDashboardPanorama .gs-panorama-espera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  border: 1px dashed #d9e6e8;
+  border-radius: 16px;
+  color: #647c84;
+  background: #fff;
+  padding: 15px;
+  box-sizing: border-box;
+}
+@media (max-width: 600px) {
+  #gsDashboardPanorama .gs-panorama-navegacion {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #gsDashboardPanorama .gs-panorama-navegacion button { padding: 7px 9px; }
+}
+
+/* Refinamiento final: navegación inferior y flechas laterales. */
+#gsDashboardPanorama .gs-panorama-marco {
+  position: relative;
+  min-width: 0;
+}
+#gsDashboardPanorama .gs-panorama-marco > .gs-panorama-grid {
+  margin-bottom: 0;
+}
+#gsDashboardPanorama .gs-panorama-navegacion {
+  justify-content: center;
+  gap: 14px;
+  margin: 14px 0 34px;
+}
+#gsDashboardPanorama .gs-panorama-flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid #bddbd8;
+  border-radius: 12px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 3px 12px rgba(20,54,66,.12);
+  color: #176e6a;
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+}
+#gsDashboardPanorama .gs-panorama-flecha-izquierda { left: -12px; }
+#gsDashboardPanorama .gs-panorama-flecha-derecha { right: -12px; }
+#gsDashboardPanorama .gs-panorama-flecha:hover:not(:disabled) {
+  background: #edf7f5;
+}
+#gsDashboardPanorama .gs-panorama-flecha:disabled {
+  display: none;
+}
+#gsDashboardPanorama .gs-panorama-flecha:focus-visible,
+#gsDashboardPanorama .gs-panorama-navegacion button:focus-visible {
+  outline: 2px solid #176e6a;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  #gsDashboardPanorama .gs-panorama-navegacion {
+    justify-content: center;
+    gap: 9px;
+  }
+  #gsDashboardPanorama .gs-panorama-flecha {
+    width: 30px;
+    height: 44px;
+  }
+  #gsDashboardPanorama .gs-panorama-flecha-izquierda { left: -6px; }
+  #gsDashboardPanorama .gs-panorama-flecha-derecha { right: -6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gsDashboardPanorama .gs-panorama-grid { scroll-behavior: auto; }
+}
+
+/* Carrusel deslizante: margen para flechas circulares, sin tapar tarjetas. */
+#gsDashboardPanorama .gs-panorama-marco {
+  --gs-visible: 4;
+  --gs-carrusel-gap: 14px;
+  padding-inline: 32px;
+  box-sizing: border-box;
+}
+#gsDashboardPanorama .gs-panorama-ventana {
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
+#gsDashboardPanorama .gs-panorama-marco .gs-panorama-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 42px) / 4);
+  grid-template-columns: none;
+  column-gap: var(--gs-carrusel-gap);
+  width: 100%;
+  margin: 18px 0 0;
+  align-items: stretch;
+}
+#gsDashboardPanorama .gs-panorama-marco .gs-panorama-flecha {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+  top: 50%;
+}
+#gsDashboardPanorama .gs-panorama-flecha-izquierda { left: 0; }
+#gsDashboardPanorama .gs-panorama-flecha-derecha { right: 0; }
+#gsDashboardPanorama .gs-panorama-navegacion {
+  justify-content: center;
+  margin: 14px 0 34px;
+}
+@media (max-width: 1250px) {
+  #gsDashboardPanorama .gs-panorama-marco { --gs-visible: 3; }
+  #gsDashboardPanorama .gs-panorama-marco .gs-panorama-grid { grid-auto-columns: calc((100% - 28px) / 3); }
+}
+@media (max-width: 950px) {
+  #gsDashboardPanorama .gs-panorama-marco { --gs-visible: 2; }
+  #gsDashboardPanorama .gs-panorama-marco .gs-panorama-grid { grid-auto-columns: calc((100% - 14px) / 2); }
+}
+@media (max-width: 600px) {
+  #gsDashboardPanorama .gs-panorama-marco {
+    --gs-visible: 1;
+    padding-inline: 29px;
+  }
+  #gsDashboardPanorama .gs-panorama-marco .gs-panorama-grid { grid-auto-columns: 100%; }
+  #gsDashboardPanorama .gs-panorama-marco .gs-panorama-flecha {
+    width: 26px;
+    height: 26px;
+    font-size: 21px;
+  }
+}
+
+/* ===========================================
+   Altura estable en el recorrido horizontal.
+   Evita cambios de posicion y desplazamientos
+   del contenido que sigue al carrusel.
+   =========================================== */
+#gsDashboardPanorama .gs-panorama-marco[data-nivel="ageb"] {
+  --gs-altura-tarjeta: 500px;
+}
+#gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] {
+  --gs-altura-tarjeta: 350px;
+}
+#gsDashboardPanorama .gs-panorama-marco .gs-panorama-grid {
+  height: var(--gs-altura-tarjeta);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+#gsDashboardPanorama .gs-panorama-marco .gs-panorama-card {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#gsDashboardPanorama .gs-panorama-marco .gs-panorama-espera {
+  height: 100%;
+  min-height: 0;
+}
+@media (max-width: 950px) {
+  #gsDashboardPanorama .gs-panorama-marco[data-nivel="ageb"] {
+    --gs-altura-tarjeta: 525px;
+  }
+  #gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] {
+    --gs-altura-tarjeta: 370px;
+  }
+}
+@media (max-width: 600px) {
+  #gsDashboardPanorama .gs-panorama-marco[data-nivel="ageb"] {
+    --gs-altura-tarjeta: 550px;
+  }
+  #gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] {
+    --gs-altura-tarjeta: 390px;
+  }
+}
+
+/* =============================================
+   Correccion final: dona personalizada y EIC
+   ============================================= */
+
+/* La dona se usa en Consulta personalizada, fuera de #gsDashboardPanorama. */
+#gsDashboard .gs-viz-dona-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 12px 0 20px;
+}
+
+#gsDashboard .gs-viz-dona-grafica {
+  flex: 0 0 220px;
+  width: 220px;
+  height: 220px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+#gsDashboard .gs-viz-dona-centro {
+  box-sizing: border-box;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  padding: 12px;
+}
+
+#gsDashboard .gs-viz-dona-centro strong {
+  color: #176e6a;
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  font-variant-numeric: tabular-nums;
+}
+
+#gsDashboard .gs-viz-dona-centro span {
+  color: #647c84;
+  font-size: .8rem;
+}
+
+#gsDashboard .gs-viz-dona-leyenda {
+  min-width: 0;
+  max-width: 420px;
+  flex: 1 1 230px;
+  line-height: 1.55;
+  color: #526c74;
+}
+
+#gsDashboard .gs-viz-dona-leyenda strong {
+  color: #17343e;
+  font-size: .98rem;
+  overflow-wrap: anywhere;
+}
+
+#gsDashboard .gs-viz-dona-leyenda p {
+  font-size: .86rem;
+  margin: 9px 0;
+}
+
+/* Evitar el scroll vertical dentro de una sola tarjeta del carrusel. */
+#gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] .gs-panorama-card {
+  overflow: hidden;
+}
+
+/* Proteger valores y barras de EIC ante titulos de tres o mas lineas. */
+#gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] .gs-panorama-card h4 {
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+
+#gsDashboardPanorama .gs-panorama-marco[data-nivel="municipio"] .gs-panorama-barras {
+  margin-top: 12px;
+  padding-top: 12px;
+  gap: 9px;
+}
+
+@media (max-width: 550px) {
+  #gsDashboard .gs-viz-dona-grafica {
+    flex-basis: 190px;
+    width: 190px;
+    height: 190px;
+  }
+  #gsDashboard .gs-viz-dona-layout { gap: 16px; }
+}
+
+#gsDashboardPanorama
+.gs-panorama-marco[data-nivel="municipio"]
+.gs-panorama-valor {
+  margin-top: 12px;
+}
+
+#gsDashboardPanorama
+.gs-panorama-marco[data-nivel="municipio"]
+.gs-panorama-card {
+  justify-content: flex-start;
+}

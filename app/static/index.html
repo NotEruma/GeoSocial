@@ -163,23 +163,51 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
 <section id="view-mapa" class="gs-view gs-view-map" data-panel="mapa">
   <div class="gs-map-section">
     <div id="geosocialMap"></div>
-    <aside class="gs-map-sidebar" aria-label="Explorador de indicadores">
-      <h3>Explorar indicadores</h3>
-      <label for="mapFuente">Fuente</label>
-      <select id="mapFuente"></select>
-      <label for="mapAnio">Año</label>
-      <select id="mapAnio"></select>
-      <label for="mapCategoria">Categoría</label>
-      <select id="mapCategoria"></select>
-      <label for="mapBuscar">Buscar</label>
-      <input id="mapBuscar" type="search" placeholder="Nombre del indicador" />
-      <label for="mapIndicador">Indicador</label>
-      <select id="mapIndicador"></select>
-      <label for="mapNivel">Nivel geográfico</label>
-      <select id="mapNivel"></select>
-      <div id="mapFicha" class="gs-map-ficha" aria-live="polite"></div>
-      <p id="mapStatus" role="status" aria-live="polite"></p>
-    </aside>
+    
+      <aside class="gs-map-sidebar" aria-label="Explorador de indicadores">
+        <h3>Explorar indicadores</h3>
+
+        <label for="mapFuente">Fuente</label>
+        <select id="mapFuente"></select>
+
+        <label for="mapAnio">Año</label>
+        <select id="mapAnio"></select>
+
+        <label for="mapCategoria">Categoría</label>
+        <select id="mapCategoria"></select>
+
+        <label for="mapNivel">Nivel geográfico</label>
+        <select id="mapNivel"></select>
+
+        <label for="mapBuscar">Buscar indicadores</label>
+        <input
+          id="mapBuscar"
+          type="search"
+          placeholder="Filtrar por nombre"
+        >
+
+        <div class="gs-map-lista-encabezado">
+          <label id="mapIndicadoresTitulo">Indicadores</label>
+          <button type="button" id="mapLimpiarIndicadores">
+            Todos
+          </button>
+        </div>
+
+        <p id="mapSeleccionEstado" class="gs-map-seleccion-estado">
+          Sin selección: se utilizarán todos.
+        </p>
+
+        <div
+          id="mapIndicadoresLista"
+          class="gs-map-indicadores-lista"
+          role="group"
+          aria-labelledby="mapIndicadoresTitulo"
+        ></div>
+
+        <div id="mapFicha" class="gs-map-ficha" aria-live="polite"></div>
+        <p id="mapStatus" role="status" aria-live="polite"></p>
+      </aside>
+
   </div>
 </section>
 

@@ -76,6 +76,27 @@
         return nodo;
       };
 
+      function codigoEnlazado(cvegeo) {
+        if (item?.fuente !== "censo" ||
+            !["ageb", "manzana"].includes(nivelConsultado)) {
+          return texto("span", cvegeo);
+        }
+        const boton = texto("button", cvegeo, "gs-cvegeo-enlace");
+        boton.type = "button";
+        boton.title = `Localizar ${nivelConsultado} ${cvegeo} en el mapa`;
+        boton.setAttribute("aria-label", boton.title);
+        boton.addEventListener("click", () => {
+          document.dispatchEvent(new CustomEvent("geosocial:ir-zona", {
+            detail: {
+              cvegeo,
+              nivel: nivelConsultado,
+              indicador: item.clave
+            }
+          }));
+        });
+        return boton;
+      }
+
       if (!filas.length) {
         area.append(texto("p", "No hay valores numéricos disponibles."));
         return;
@@ -193,7 +214,7 @@
           const cabecera = texto("div", "", "gs-viz-cabecera");
 
           cabecera.append(
-            texto("span", fila.cvegeo),
+            codigoEnlazado(fila.cvegeo),
             texto("strong", formatoValor(fila.valor))
           );
 
@@ -334,7 +355,11 @@
 
           tr.append(
             texto("td", String(indice + 1)),
-            texto("td", fila.cvegeo),
+            (() => {
+              const td = document.createElement("td");
+              td.append(codigoEnlazado(fila.cvegeo));
+              return td;
+            })(),
             texto("td", formatoValor(fila.valor))
           );
 
