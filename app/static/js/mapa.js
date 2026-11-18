@@ -42,6 +42,77 @@ function iniciarGeoSocialMapa() {
     }
   ).addTo(mapa);
 
+  let contenidoLeyenda = null;
+
+  const controlLeyenda = L.control({
+    position: "bottomright"
+  });
+
+  controlLeyenda.onAdd = () => {
+    const contenedor = L.DomUtil.create(
+      "div",
+      "gs-map-leyenda"
+    );
+
+    contenidoLeyenda = contenedor;
+
+    const titulo = document.createElement("strong");
+    titulo.className = "gs-map-leyenda-titulo";
+
+    const rangos = [
+      ["#43A047", "Muy bajo"],
+      ["#AED581", "Bajo"],
+      ["#FBC02D", "Medio"],
+      ["#EF6C00", "Alto"],
+      ["#C62828", "Muy alto"]
+    ];
+
+    const lista = document.createElement("div");
+    lista.className = "gs-map-leyenda-lista";
+
+    for (const [color, etiqueta] of rangos) {
+      const fila = document.createElement("div");
+      fila.className = "gs-map-leyenda-fila";
+
+      const muestra = document.createElement("span");
+      muestra.className = "gs-map-leyenda-color";
+      muestra.style.backgroundColor = color;
+
+      const texto = document.createElement("span");
+      texto.textContent = etiqueta;
+
+      fila.append(muestra, texto);
+      lista.append(fila);
+    }
+
+    const nota = document.createElement("small");
+    nota.textContent =
+      "Intensidad relativa; no es un índice validado.";
+
+    contenedor.append(titulo, lista, nota);
+
+    contenedor._titulo = titulo;
+
+    L.DomEvent.disableClickPropagation(contenedor);
+    L.DomEvent.disableScrollPropagation(contenedor);
+
+    return contenedor;
+  };
+
+  controlLeyenda.addTo(mapa);
+
+  function actualizarLeyenda(modo = "combinado") {
+    if (!contenidoLeyenda) return;
+
+    contenidoLeyenda.style.display =
+      modo === "eic" ? "none" : "";
+
+    contenidoLeyenda._titulo.textContent =
+      modo === "individual"
+        ? "Intensidad del indicador"
+        : "Concentración relativa";
+  }
+
   document.addEventListener(
     "geosocial:mapa-visible",
     () => mapa.invalidateSize()
@@ -253,18 +324,24 @@ function iniciarGeoSocialMapa() {
   });
 
   function colorIndividual(valor, maximo) {
-    if (valor == null || !Number.isFinite(valor)) {
+    if (
+      valor == null ||
+      !Number.isFinite(valor) ||
+      !Number.isFinite(maximo)
+    ) {
       return "#CBD5E1";
     }
 
-    const p = maximo > 0 ? Math.min(valor / maximo, 1) : 0;
+    const p = maximo > 0
+      ? Math.max(0, Math.min(valor / maximo, 1))
+      : 0;
 
-    if (p > .8) return "#176E6A";
-    if (p > .6) return "#238B86";
-    if (p > .4) return "#2FA8A1";
-    if (p > .2) return "#5FC7C1";
+    if (p >= 0.80) return "#C62828";
+    if (p >= 0.60) return "#EF6C00";
+    if (p >= 0.40) return "#FBC02D";
+    if (p >= 0.20) return "#AED581";
 
-    return "#C8EEEB";
+    return "#43A047";               
   }
 
   function colorCombinado(puntuacion) {
@@ -514,7 +591,7 @@ function iniciarGeoSocialMapa() {
 
     const simple =
       seleccionados.size === 1 && activos.length === 1;
-
+    actualizarLeyenda(simple ? "individual" : "combinado");
     let maximo = 0;
 
     if (simple) {
@@ -535,25 +612,46 @@ function iniciarGeoSocialMapa() {
       );
     }
 
+
     const estilo = feature =>
       estiloZona(feature, nivel, maximo);
 
-    zonaResaltada = null;
+    if (
+      capaActual &&
+      tipoCapa === "censo" &&
+      claveCapa === `${anioSelect.value}:${nivel}`
+    ) {
 
-    if (capaActual && tipoCapa === "censo" &&
-        claveCapa === `${anioSelect.value}:${nivel}`) {
       capaActual.setStyle(estilo);
+      zonaResaltada = null;
+
     } else {
       limpiarCapa();
 
       capaActual = L.geoJSON(geojson, {
         style: estilo,
+
         onEachFeature: (feature, layer) => {
           layer.on("click", () => {
-            if (zonaResaltada && zonaResaltada !== layer && capaActual) {
+            if (
+              zonaResaltada &&
+              zonaResaltada !== layer &&
+              capaActual
+            ) {
               capaActual.resetStyle(zonaResaltada);
             }
-            zonaResaltada = null;
+
+            zonaResaltada = layer;
+            layer.setStyle({
+              color: "#7C3AED",
+              weight: nivel === "manzana" ? 3 : 4,
+              opacity: 1,
+              fillOpacity: .85,
+              dashArray: "6 3"
+            });
+
+            layer.bringToFront();
+
             mostrarZona(feature, nivel);
           });
         }
@@ -564,6 +662,7 @@ function iniciarGeoSocialMapa() {
 
       if (capaActual.getLayers().length) {
         mapa.invalidateSize();
+
         mapa.fitBounds(capaActual.getBounds(), {
           paddingTopLeft: [30, 70],
           paddingBottomRight: [30, 100],
@@ -571,8 +670,6 @@ function iniciarGeoSocialMapa() {
         });
       }
     }
-
-    cerrarInfo();
 
     ficha.textContent = simple
       ? "Haz clic en una zona para consultar el indicador seleccionado."
@@ -620,7 +717,7 @@ function iniciarGeoSocialMapa() {
 
   async function cargarEic(turno, signal) {
     limpiarCapa();
-
+    actualizarLeyenda("eic");
     const token = window.GeoSocialSesion?.token?.();
 
     if (!token) {
@@ -760,7 +857,6 @@ function iniciarGeoSocialMapa() {
     }
   });
 
-  // Localización directa desde el Dashboard (AGEB o manzana).
   async function localizarZona(destino) {
     const nivel = destino?.nivel;
     const cvegeo = String(destino?.cvegeo ?? "").trim().toUpperCase();
@@ -782,7 +878,6 @@ function iniciarGeoSocialMapa() {
     categoriaSelect.value = "todas";
     seleccionados.clear();
 
-    // Si se viene de un indicador censal, conservarlo como tema del mapa.
     const indicador = String(destino.indicador || "");
     if (indicador && disponiblesFuente().some(i => i.clave === indicador)) {
       seleccionados.add(indicador);
@@ -813,9 +908,11 @@ function iniciarGeoSocialMapa() {
 
     zonaResaltada = encontrada;
     encontrada.setStyle({
-      color: "#ef9d27",
+      color: "#7C3AED",
       weight: nivel === "manzana" ? 3 : 4,
-      fillOpacity: .85
+      opacity: 1,
+      fillOpacity: .85,
+      dashArray: "6 3"
     });
     encontrada.bringToFront();
 

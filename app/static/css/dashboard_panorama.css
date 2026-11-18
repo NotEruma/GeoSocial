@@ -787,3 +787,36 @@
 .gs-panorama-card {
   justify-content: flex-start;
 }
+
+#gsDashboardPanorama
+.gs-panorama-marco[data-nivel="ageb"] {
+  --gs-altura-tarjeta: 550px;
+}
+
+#gsDashboardPanorama
+.gs-panorama-marco[data-nivel="ageb"]
+.gs-panorama-card {
+  padding: 15px;
+}
+
+#gsDashboardPanorama
+.gs-panorama-marco[data-nivel="ageb"]
+.gs-panorama-barras {
+  gap: 9px;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+@media (max-width: 950px) {
+  #gsDashboardPanorama
+  .gs-panorama-marco[data-nivel="ageb"] {
+    --gs-altura-tarjeta: 580px;
+  }
+}
+
+@media (max-width: 600px) {
+  #gsDashboardPanorama
+  .gs-panorama-marco[data-nivel="ageb"] {
+    --gs-altura-tarjeta: 610px;
+  }
+}

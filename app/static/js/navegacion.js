@@ -11,6 +11,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let esAdministrador = false;
 
+    const ordenModulos = [...botones].map(
+    boton => boton.dataset.view
+    );
+
+    let vistaAnterior = null;
+    let animacionVista = null;
+
+    function animarEntrada(nombre) {
+    const panel = [...paneles].find(
+        p => p.dataset.panel === nombre
+    );
+
+    if (!panel || !vistaAnterior || vistaAnterior === nombre) {
+        vistaAnterior = nombre;
+        return;
+    }
+
+    const anterior = ordenModulos.indexOf(vistaAnterior);
+    const siguiente = ordenModulos.indexOf(nombre);
+
+    const direccion = siguiente >= anterior ? 1 : -1;
+
+    vistaAnterior = nombre;
+
+    const reducirMovimiento = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reducirMovimiento || !panel.animate) return;
+
+    animacionVista?.cancel();
+
+    animacionVista = panel.animate(
+        [
+        {
+            opacity: .65,
+            transform: `translateX(${direccion * 28}px)`
+        },
+        {
+            opacity: 1,
+            transform: "translateX(0)"
+        }
+        ],
+        {
+        duration: 260,
+        easing: "cubic-bezier(.22,.61,.36,1)"
+        }
+    );
+    }
+
     function abrirSeccion(nombre, zona = null) {
         if (
             (nombre === "carga" || nombre === "gestion") &&
@@ -34,6 +84,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 boton.removeAttribute("aria-current");
             }
         }
+
+        animarEntrada(nombre);
 
         if (nombre === "mapa") {
             requestAnimationFrame(() => {
