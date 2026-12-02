@@ -57,13 +57,13 @@
                     id="gsGuCerrar" aria-label="Cerrar">×</button>
           </div>
 
-          <label for="gsGuNombre">Nombre completo</label>
+          <label for="gsGuNombre">Nombre de usuario</label>
           <input id="gsGuNombre" type="text"
                 maxlength="120" required autocomplete="off">
 
-          <label for="gsGuEmail">Correo electrónico</label>
+          <label for="gsGuEmail">Correo electrónico (Opcional)</label>
           <input id="gsGuEmail" type="email"
-                maxlength="254" required autocomplete="off">
+                maxlength="254" autocomplete="off">
 
           <label for="gsGuRol">Rol</label>
           <select id="gsGuRol">
@@ -153,7 +153,7 @@
             method: "POST",
             body: {
               nombre: form.querySelector("#gsGuNombre").value.trim(),
-              email: form.querySelector("#gsGuEmail").value.trim(),
+              email: form.querySelector("#gsGuEmail").value.trim() || null,
               rol: form.querySelector("#gsGuRol").value,
               modo_password: modo,
               password: modo === "manual" ? password.value : null
@@ -210,7 +210,7 @@
       if (!token()) { perfil.append(nodo("p", "Inicia sesión para consultar tu perfil.")); return; }
       try {
         const u = await request("/api/mi-perfil");
-        for (const [k,v] of [["Nombre",u.nombre],["Correo",u.email],["Rol",u.rol],["Estado",u.activo?"Activo":"Inactivo"]]) {
+        for (const [k,v] of [["Nombre de usuario", u.nombre],["Correo", u.email || "Sin correo registrado"],["Rol",u.rol],["Estado",u.activo?"Activo":"Inactivo"]]) {
           perfil.append(nodo("p", `${k}: ${v}`));
         }
         const encabezado = nodo("h3", "Cambiar contraseña");
@@ -295,15 +295,32 @@
       for(const u of usuarios) {
         const fila=nodo("div",undefined,"gs-gu-row");
         const detalle=nodo("div",undefined,"gs-gu-detail");
-        detalle.append(nodo("strong",u.nombre),nodo("span",u.email),nodo("small",`${u.rol} · ${u.activo?"activo":"desactivado"}`));
+        detalle.append(
+            nodo("strong", u.nombre),
+            nodo("span", u.email || "Sin correo registrado"),
+            nodo("small", `${u.rol} · ${u.activo ? "activo" : "desactivado"}`)
+        );
         const acciones=nodo("div",undefined,"gs-gu-actions");
         const editar=boton("Editar datos",async()=>{
-          const nuevoNombre=prompt("Nombre",u.nombre);
+          const nuevoNombre = prompt("Nombre de usuario", u.nombre);
           if(nuevoNombre===null)return;
-          const nuevoEmail=prompt("Correo",u.email);
-          if(nuevoEmail===null)return;
-          try {await request(`${API}/${u.id}`,{method:"PATCH",body:{nombre:nuevoNombre,email:nuevoEmail}});await pintarGestion();}
-          catch(e){mensaje.textContent=e.message;}
+          const nuevoEmail = prompt(
+              "Correo electrónico (opcional)",
+              u.email || ""
+          );
+        try {
+            await request(`${API}/${u.id}`, {
+                method: "PATCH",
+                body: {
+                    nombre: nuevoNombre.trim(),
+                    email: nuevoEmail.trim() || null
+                }
+            });
+
+            await pintarGestion();
+        } catch (e) {
+            mensaje.textContent = e.message;
+        }
         });
         const cambiarRol=boton(u.rol==="administrador"?"Hacer usuario":"Hacer administrador",async()=>{
           const nuevo=u.rol==="administrador"?"usuario":"administrador";
@@ -312,7 +329,9 @@
           catch(e){mensaje.textContent=e.message;}
         });
         const cambiarEstado=boton(u.activo?"Desactivar":"Activar",async()=>{
-          if(!confirm(`¿${u.activo?"Desactivar":"Activar"} la cuenta ${u.email}?`))return;
+          if (!confirm(
+            `¿${u.activo ? "Desactivar" : "Activar"} la cuenta ${u.nombre}?`
+        )) return;
           try{await request(`${API}/${u.id}/estado`,{method:"PATCH",body:{activo:!u.activo}});await pintarGestion();}
           catch(e){mensaje.textContent=e.message;}
         });

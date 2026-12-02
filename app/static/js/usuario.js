@@ -48,7 +48,7 @@
       wrap.append(elem("span", null, label));
       const input = document.createElement("input");
       input.type = type; input.name = name; input.value = value || "";
-      input.required = true;
+      input.required = name === "nombre";
       if (type === "password") input.autocomplete = name === "actual" ? "current-password" : "new-password";
       if (type === "email") input.autocomplete = "email";
       wrap.append(input);
@@ -58,8 +58,19 @@
     function formularioEditar(card) {
       const form = elem("form", "gs-profile-form");
       form.append(elem("h3", null, "Editar mi perfil"));
-      const nombre = campo("Nombre completo", "text", usuario.nombre, "nombre");
-      const email = campo("Correo electrónico", "email", usuario.email, "email");
+      const nombre = campo(
+          "Nombre de usuario",
+          "text",
+          usuario.nombre,
+          "nombre"
+      );
+
+      const email = campo(
+          "Correo electrónico (opcional)",
+          "email",
+          usuario.email,
+          "email"
+      );
       const actual = campo("Contraseña actual (solo para cambiar correo)", "password", "", "actual");
       actual.querySelector("input").required = false;
       form.append(nombre, email, actual);
@@ -74,8 +85,9 @@
         guardar.disabled = true; aviso.textContent="Guardando cambios...";
         try {
           usuario = await request("/api/mi-perfil", "PATCH", {
-            nombre:nombre.querySelector("input").value.trim(), email:email.querySelector("input").value.trim(),
-            password_actual:actual.querySelector("input").value
+            nombre: nombre.querySelector("input").value.trim(),
+            email: email.querySelector("input").value.trim() || null,
+            password_actual: actual.querySelector("input").value
           });
           cerrarModal();
           render("Tus datos se actualizaron correctamente.");
@@ -181,7 +193,7 @@
       avatar.append(icono(usuario?.rol === "administrador" ? "shield-user" : "user-round"));
       card.append(avatar);
       card.append(elem("h3", "gs-profile-displayname", usuario?.nombre || "Invitado"));
-      card.append(elem("p", "gs-profile-email", usuario?.email || "Acceso sin cuenta"));
+      card.append(elem("p", "gs-profile-email", usuario?.email || "Sin correo registrado"));
       if (usuario) {
         const stats=elem("div", "gs-profile-stats");
         stats.append(itemInfo("Rol",nombreRol(usuario.rol)),itemInfo("Estado",usuario.activo ? "Activo" : "Inactivo", usuario.activo ? "gs-profile-active" : ""),itemInfo("Cuenta creada", fecha(usuario.creado_en)));

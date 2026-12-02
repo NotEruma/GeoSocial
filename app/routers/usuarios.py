@@ -1,12 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
-from app.core.auth import obtener_usuario_actual
-from app.core.security import create_access_token
-from app.services.usuarios import UsuarioService
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from psycopg.errors import UniqueViolation
+from app.core.security import create_access_token
 from app.core.permissions import Permiso, Rol
+from app.services.usuarios import UsuarioService
 
 from app.core.auth import (
     obtener_usuario_actual,
@@ -68,8 +65,8 @@ admin_router = APIRouter(
 )
 
 class CrearUsuarioRequest(BaseModel):
-    nombre: str = Field(min_length=1, max_length=150)
-    email: EmailStr
+    nombre: str = Field(min_length=3, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
     password: str = Field(min_length=12)
     rol: Rol = Rol.USUARIO
 
@@ -95,14 +92,14 @@ def crear_usuario(datos: CrearUsuarioRequest):
     try:
         usuario = UsuarioService.crear(
             nombre=datos.nombre,
-            email=str(datos.email),
+            email=datos.email,
             password=datos.password,
             rol=datos.rol
         )
     except UniqueViolation:
         raise HTTPException(
             status_code=409,
-            detail="Ya existe una cuenta con ese correo"
+            detail="El nombre de usuario o correo ya está registrado"
         ) from None
 
     return usuario

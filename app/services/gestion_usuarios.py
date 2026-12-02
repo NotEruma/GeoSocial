@@ -3,14 +3,19 @@ from app.core.security import hash_password, verify_password
 
 class GestionUsuariosService:
     @staticmethod
-    def actualizar_basicos(usuario_id: int, nombre: str, email: str):
+    def actualizar_basicos(usuario_id: int, nombre: str, email: str | None):
+        email = email.strip().lower() if email and email.strip() else None
+
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """UPDATE public.usuario SET nombre=%s, email=%s
-                       WHERE id=%s
-                       RETURNING id, nombre, email, rol, activo, creado_en""",
-                    (nombre.strip(), email.strip().lower(), usuario_id),
+                    """
+                    UPDATE public.usuario
+                    SET nombre = %s, email = %s
+                    WHERE id = %s
+                    RETURNING id, nombre, email, rol, activo, creado_en
+                    """,
+                    (nombre.strip(), email, usuario_id),
                 )
                 return cur.fetchone()
 
@@ -36,32 +41,56 @@ class GestionUsuariosService:
             )
                 return True
 
-    @staticmethod
-    def editar_perfil_propio(usuario_id: int, nombre: str, email: str, password_actual: str):
-        """Actualiza perfil propio; exige clave para cambiar correo."""
-        with connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT email, password_hash FROM public.usuario WHERE id=%s AND activo=TRUE FOR UPDATE",
-                    (usuario_id,),
-                )
-                anterior = cur.fetchone()
-                if anterior is None:
-                    return None
-                email_anterior = anterior["email"] or ""
-                email_nuevo = email or ""
+@staticmethod
+def editar_perfil_propio(
+    usuario_id: int,
+    nombre: str,
+    email: str | None,
+    password_actual: str
+):
+    """Actualiza el perfil; exige contraseña para cambiar el correo."""
 
-                if (
-                    email_anterior.lower() != email_nuevo.lower()
-                    and not verify_password(
-                        password_actual,
-                        anterior["password_hash"]
-                    )
-                ):
-                    raise ValueError("La contraseña actual no es correcta")
-                cur.execute(
-                    """UPDATE public.usuario SET nombre=%s, email=%s
-                       WHERE id=%s RETURNING id, nombre, email, rol, activo, creado_en""",
-                    (nombre.strip(), email.strip().lower(), usuario_id),
+    email = email.strip().lower() if email and email.strip() else None
+
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT email, password_hash
+                FROM public.usuario
+                WHERE id = %s AND activo = TRUE
+                FOR UPDATE
+                """,
+                (usuario_id,),
+            )
+
+            anterior = cur.fetchone()
+
+            if anterior is None:
+                return None
+
+            email_anterior = anterior["email"] or ""
+            email_nuevo = email or ""
+
+            if (
+                email_anterior.lower() != email_nuevo.lower()
+                and not verify_password(
+                    password_actual,
+                    anterior["password_hash"]
                 )
-                return cur.fetchone()
+            ):
+                raise ValueError(
+                    "La contraseña actual no es correcta"
+                )
+
+            cur.execute(
+                """
+                UPDATE public.usuario
+                SET nombre = %s, email = %s
+                WHERE id = %s
+                RETURNING id, nombre, email, rol, activo, creado_en
+                """,
+                (nombre.strip(), email, usuario_id),
+            )
+
+            return cur.fetchone()

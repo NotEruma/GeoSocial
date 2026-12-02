@@ -100,16 +100,16 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          email: username,
+      body: JSON.stringify({
+          identificador: username,
           password: password.value
-        })
+      })
       });
 
       if (!response.ok) {
         throw new Error(
           response.status === 401
-            ? "Correo o contraseña incorrectos."
+            ? "Usuario, correo o contraseña incorrectos."
             : "No se pudo iniciar sesión. Comprueba la API."
         );
       }

@@ -3,7 +3,20 @@ from app.core.security import hash_password, verify_password
 from app.core.permissions import Rol
 
 class UsuarioService:
-
+    @staticmethod
+    def obtener_por_nombre(nombre: str):
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, nombre, email, rol, activo
+                    FROM public.usuario
+                    WHERE LOWER(BTRIM(nombre)) = LOWER(BTRIM(%s))
+                    """,
+                    (nombre.strip(),)
+                )
+                return cur.fetchone()
+        
     @staticmethod
     def obtener_por_id(usuario_id: int):
         """Busca un usuario por su identificador."""
@@ -83,21 +96,33 @@ class UsuarioService:
     def autenticar(identificador: str, password: str):
         identificador = identificador.strip()
 
+        if not identificador:
+            return None
+
         with connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT id, nombre, email,
-                        password_hash, rol, activo
-                    FROM public.usuario
-                    WHERE LOWER(BTRIM(nombre)) = LOWER(%s)
-                    OR (
-                        email IS NOT NULL
-                        AND LOWER(email) = LOWER(%s)
+
+                if "@" in identificador:
+                    cur.execute(
+                        """
+                        SELECT id, nombre, email,
+                               password_hash, rol, activo
+                        FROM public.usuario
+                        WHERE LOWER(email) = LOWER(%s)
+                        """,
+                        (identificador,)
                     )
-                    """,
-                    (identificador, identificador)
-                )
+                else:
+                    cur.execute(
+                        """
+                        SELECT id, nombre, email,
+                               password_hash, rol, activo
+                        FROM public.usuario
+                        WHERE LOWER(BTRIM(nombre)) = LOWER(%s)
+                        """,
+                        (identificador,)
+                    )
+
                 usuario = cur.fetchone()
 
         if not usuario or not usuario["activo"]:

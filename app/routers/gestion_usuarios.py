@@ -38,8 +38,8 @@ class Registro(BaseModel):
     )
 
 class DatosBasicos(BaseModel):
-    nombre: str = Field(min_length=1, max_length=120)
-    email: str = Field(min_length=3, max_length=254)
+    nombre: str = Field(min_length=3, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
 
 class CambioRol(BaseModel):
     rol: Rol
@@ -57,8 +57,8 @@ def mi_perfil(usuario=Depends(obtener_usuario_actual)):
     return UsuarioService.obtener_por_id(usuario["id"])
 
 class EdicionPerfil(BaseModel):
-    nombre: str = Field(min_length=1, max_length=120)
-    email: str = Field(min_length=3, max_length=254)
+    nombre: str = Field(min_length=3, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
     password_actual: str = ""
 
 @router.patch("/mi-perfil")
@@ -70,7 +70,7 @@ def editar_mi_perfil(datos: EdicionPerfil, usuario=Depends(obtener_usuario_actua
             usuario["id"], datos.nombre, validar_email(datos.email), datos.password_actual
         )
     except UniqueViolation:
-        raise HTTPException(409, "El correo ya está registrado") from None
+        raise HTTPException(409, "El nombre de usuario o correo ya está registrado") from None
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from None
     if actualizado is None:
@@ -146,7 +146,7 @@ def editar(usuario_id: int, datos: DatosBasicos):
             usuario_id, datos.nombre, validar_email(datos.email)
         )
     except UniqueViolation:
-        raise HTTPException(409, "El correo ya está registrado") from None
+        raise HTTPException(409, "El nombre de usuario o correo ya está registrado") from None
     if result is None:
         raise HTTPException(404, "Usuario no encontrado")
     return result
