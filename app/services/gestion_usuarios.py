@@ -48,7 +48,16 @@ class GestionUsuariosService:
                 anterior = cur.fetchone()
                 if anterior is None:
                     return None
-                if anterior["email"].lower() != email.lower() and not verify_password(password_actual, anterior["password_hash"]):
+                email_anterior = anterior["email"] or ""
+                email_nuevo = email or ""
+
+                if (
+                    email_anterior.lower() != email_nuevo.lower()
+                    and not verify_password(
+                        password_actual,
+                        anterior["password_hash"]
+                    )
+                ):
                     raise ValueError("La contraseña actual no es correcta")
                 cur.execute(
                     """UPDATE public.usuario SET nombre=%s, email=%s

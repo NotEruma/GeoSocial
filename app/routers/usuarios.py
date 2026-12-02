@@ -19,21 +19,21 @@ router = APIRouter(
 )
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    identificador: str = Field(min_length=1, max_length=254)
     password: str
 
 @router.post("/login")
 def login(datos: LoginRequest):
 
     usuario = UsuarioService.autenticar(
-        email=str(datos.email),
+        identificador=datos.identificador,
         password=datos.password
     )
 
     if usuario is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Correo o contraseña incorrectos",
+            detail="Usuario, correo o contraseña incorrectos",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

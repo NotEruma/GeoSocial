@@ -92,12 +92,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return error("Completa ambos campos.");
     }
 
-    if (!username.includes("@")) {
-      return error(
-        "Por ahora el inicio de sesión funciona con correo electrónico."
-      );
-    }
-
     submit.disabled = true;
 
     try {

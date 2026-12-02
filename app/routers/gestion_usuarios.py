@@ -12,15 +12,22 @@ from typing import Literal
 router = APIRouter(prefix="/api", tags=["Usuarios y gestión"])
 
 
-def validar_email(email: str) -> str:
+def validar_email(email: str | None) -> str | None:
+    if email is None or not email.strip():
+        return None
+
     email = email.strip().lower()
-    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+
+    if len(email) > 254 or not re.fullmatch(
+        r"[^\s@]+@[^\s@]+\.[^\s@]+", email
+    ):
         raise HTTPException(422, "Correo electrónico no válido")
+
     return email
 
 class Registro(BaseModel):
-    nombre: str = Field(min_length=1, max_length=120)
-    email: str = Field(min_length=3, max_length=254)
+    nombre: str = Field(min_length=3, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
     rol: Rol = Rol.USUARIO
 
     modo_password: Literal["generada", "manual"] = "generada"

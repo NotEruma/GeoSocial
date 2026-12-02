@@ -39,8 +39,8 @@ class UsuarioService:
     @staticmethod
     def crear(
         nombre: str,
-        email: str,
         password: str,
+        email: str | None = None,
         rol: Rol = Rol.USUARIO,
         debe_cambiar_password: bool = False
     ):
@@ -50,13 +50,11 @@ class UsuarioService:
                 "Los invitados no necesitan una cuenta."
             )
 
-        email = email.strip().lower()
         nombre = nombre.strip()
+        email = email.strip().lower() if email and email.strip() else None
 
-        if not email or not nombre:
-            raise ValueError(
-                "El nombre y correo son obligatorios."
-            )
+        if not nombre:
+            raise ValueError("El nombre de usuario es obligatorio.")
 
         password_segura = hash_password(password)
 
@@ -82,34 +80,33 @@ class UsuarioService:
                 return cur.fetchone()
 
     @staticmethod
-    def autenticar(email: str, password: str):
+    def autenticar(identificador: str, password: str):
+        identificador = identificador.strip()
+
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
                     SELECT id, nombre, email,
-                           password_hash, rol, activo
-                    FROM usuario
-                    WHERE LOWER(email) = LOWER(%s)
+                        password_hash, rol, activo
+                    FROM public.usuario
+                    WHERE LOWER(BTRIM(nombre)) = LOWER(%s)
+                    OR (
+                        email IS NOT NULL
+                        AND LOWER(email) = LOWER(%s)
+                    )
                     """,
-                    (email.strip(),)
+                    (identificador, identificador)
                 )
                 usuario = cur.fetchone()
 
-        if not usuario:
+        if not usuario or not usuario["activo"]:
             return None
 
-        if not usuario["activo"]:
-            return None
-
-        if not verify_password(
-            password,
-            usuario["password_hash"]
-        ):
+        if not verify_password(password, usuario["password_hash"]):
             return None
 
         usuario.pop("password_hash", None)
-
         return usuario
 
     @staticmethod
