@@ -1,0 +1,5 @@
+pgRouting http://pgrouting.org : 4.0.3.0 557fbb0785ff292a12d6509a0e251c9573b5a840
+PostgreSQL http://www.postgresql.org : 17 64 
+CGAL http://www.cgal.org : 5.0.3
+BOOST http://www.boost.org : 1.78.0
+Built: 20261126

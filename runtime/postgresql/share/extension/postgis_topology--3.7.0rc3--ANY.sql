@@ -1,0 +1,3 @@
+-- Just tag extension postgis_topology version as "ANY"
+-- Installed by postgis_topology 3.7.0
+-- Built on 2026-11-26 06:34:25

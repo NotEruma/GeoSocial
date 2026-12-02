@@ -1,0 +1,7 @@
+OGR_FDW: v1.1.9
+PostgreSQL: 17 w64
+Built: 20260728
+GIT_REPO: https://github.com/pramsey/pgsql-ogr-fdw
+GIT_BRANCH: 
+GIT_REVISION: 
+GDAL_VER: 3.13.1
