@@ -146,3 +146,42 @@
 2026-12-02 23:25:19.452 CST [3036] LOG:  el sistema de bases de datos fue apagado en 2026-12-02 23:25:00 CST
 2026-12-02 23:25:19.488 CST [19912] LOG:  el sistema de bases de datos está listo para aceptar conexiones
 2026-12-02 23:30:19.435 CST [20112] LOG:  empezando checkpoint: time
+2026-12-02 23:31:55.187 CST [20112] LOG:  checkpoint completo: escritos 862 búfers (5.3%); 0 archivos WAL añadidos, 0 eliminados, 1 reciclados; write=93.522 s, sync=2.125 s, total=95.754 s; archivos sincronizados=72, más largo=1.080 s, promedio=0.030 s; distancia=15859 kB, estimación=15859 kB; lsn=0/AA4C560, lsn de redo=0/AA4C4D0
+2026-12-02 23:43:58.170 CST [21364] ERROR:  error de sintaxis en o cerca de Â«nÂ» en carÃ¡cter 1
+2026-12-02 23:43:58.170 CST [21364] SENTENCIA:  n.oid = d.defaclnamespace
+	ORDER BY propietario, esquema, tipo_objeto;
+2026-12-02 23:50:19.196 CST [20112] LOG:  empezando checkpoint: time
+2026-12-02 23:50:25.424 CST [20112] LOG:  checkpoint completo: escritos 52 búfers (0.3%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=5.676 s, sync=0.227 s, total=6.228 s; archivos sincronizados=19, más largo=0.013 s, promedio=0.012 s; distancia=20 kB, estimación=14275 kB; lsn=0/AA51660, lsn de redo=0/AA51608
+2026-12-03 00:05:19.422 CST [20112] LOG:  empezando checkpoint: time
+2026-12-03 00:09:44.895 CST [20112] LOG:  checkpoint completo: escritos 2380 búfers (14.5%); 0 archivos WAL añadidos, 0 eliminados, 1 reciclados; write=260.509 s, sync=4.871 s, total=265.473 s; archivos sincronizados=593, más largo=0.195 s, promedio=0.009 s; distancia=18673 kB, estimación=18673 kB; lsn=0/BC8DD40, lsn de redo=0/BC8DCB0
+2026-12-03 00:19:41.348 CST [21364] ERROR:  error de sintaxis en o cerca de Â«&Â» en carÃ¡cter 1
+2026-12-03 00:19:41.348 CST [21364] SENTENCIA:  & ".\runtime\postgresql\bin\psql.exe" `
+	  -h 127.0.0.1 `
+	  -p 54327 `
+	  -U geosocial_admin `
+	  -d geosocial_prueba_final `
+	  -W `
+	  -v ON_ERROR_STOP=1 `
+	  -f ".\Database\GeosocialDB.sql"
+	& ".\runtime\postgresql\bin\psql.exe" -h 127.0.0.1 -p 54327 -U geosocial_admin -d geosocial_prueba_final -W
+	& ".\runtime\postgresql\bin\psql.exe" -h 127.0.0.1 -p 54327 -U geosocial_admin -d geosocial_prueba_final -W
+	& ".\runtime\postgresql\bin\psql.exe" -h 127.0.0.1 -p 54327 -U geosocial_admin -d geosocial_prueba_final -W
+	SELECT
+	    (SELECT COUNT(*) FROM public.fuente) AS fuentes,
+	    (SELECT COUNT(*) FROM public.indicador_definicion) AS indicadores,
+	    (SELECT COUNT(*) FROM public.conjunto_datos) AS conjuntos,
+	    (SELECT COUNT(*) FROM public.indicador_disponibilidad) AS disponibilidades,
+	    (SELECT COUNT(*) FROM public.cartografia_importacion) AS cartografias,
+	    (SELECT COUNT(*) FROM public.unidad_geografica) AS unidades,
+	    (SELECT COUNT(*) FROM public.datos_censales) AS datos_censales;
+2026-12-03 00:20:19.949 CST [20112] LOG:  empezando checkpoint: time
+2026-12-03 00:20:22.041 CST [19912] LOG:  se recibió petición de apagado rápido
+2026-12-03 00:20:22.042 CST [19348] ERROR:  cancelando la sentencia debido a una petición del usuario
+2026-12-03 00:20:22.439 CST [19912] LOG:  abortando transacciones activas
+2026-12-03 00:20:22.440 CST [19912] LOG:  proceso ayudante «logical replication launcher» (PID 19348) terminó con código de salida 1
+2026-12-03 00:20:22.441 CST [20380] FATAL:  terminando la conexiÃ³n debido a una orden del administrador
+2026-12-03 00:20:26.263 CST [20112] LOG:  checkpoint completo: escritos 974 búfers (5.9%); 0 archivos WAL añadidos, 0 eliminados, 1 reciclados; write=2.550 s, sync=3.658 s, total=6.314 s; archivos sincronizados=300, más largo=0.200 s, promedio=0.013 s; distancia=4616 kB, estimación=17267 kB; lsn=0/C110088, lsn de redo=0/C110030
+2026-12-03 00:20:26.273 CST [20112] LOG:  apagando
+2026-12-03 00:20:26.290 CST [20112] LOG:  empezando checkpoint: shutdown immediate
+2026-12-03 00:20:26.381 CST [20112] LOG:  checkpoint completo: escritos 0 búfers (0.0%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=0.001 s, sync=0.001 s, total=0.108 s; archivos sincronizados=0, más largo=0.000 s, promedio=0.000 s; distancia=0 kB, estimación=15541 kB; lsn=0/C110100, lsn de redo=0/C110100
+2026-12-03 00:20:26.397 CST [19912] LOG:  el sistema de bases de datos está apagado

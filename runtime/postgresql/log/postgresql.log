@@ -1,0 +1,12 @@
+2026-12-03 00:24:01.518 CST [18624] LOG:  iniciando PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-12-03 00:24:01.519 CST [18624] LOG:  escuchando en la dirección IPv4 «127.0.0.1», port 54327
+2026-12-03 00:24:01.618 CST [7568] LOG:  el sistema de bases de datos fue apagado en 2026-12-03 00:20:26 CST
+2026-12-03 00:24:01.655 CST [18624] LOG:  el sistema de bases de datos está listo para aceptar conexiones
+2026-12-03 00:27:10.440 CST [18624] LOG:  se recibió petición de apagado rápido
+2026-12-03 00:27:10.442 CST [12800] ERROR:  cancelando la sentencia debido a una petición del usuario
+2026-12-03 00:27:10.484 CST [18624] LOG:  abortando transacciones activas
+2026-12-03 00:27:10.484 CST [18624] LOG:  proceso ayudante «logical replication launcher» (PID 12800) terminó con código de salida 1
+2026-12-03 00:27:10.489 CST [13468] LOG:  apagando
+2026-12-03 00:27:10.504 CST [13468] LOG:  empezando checkpoint: shutdown immediate
+2026-12-03 00:27:10.594 CST [13468] LOG:  checkpoint completo: escritos 3 búfers (0.0%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=0.004 s, sync=0.019 s, total=0.106 s; archivos sincronizados=2, más largo=0.017 s, promedio=0.010 s; distancia=0 kB, estimación=0 kB; lsn=0/C1101B0, lsn de redo=0/C1101B0
+2026-12-03 00:27:10.602 CST [18624] LOG:  el sistema de bases de datos está apagado
