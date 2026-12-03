@@ -7,67 +7,75 @@ $PgCtl = Join-Path $Root "runtime\postgresql\bin\pg_ctl.exe"
 $PgData = Join-Path $env:PROGRAMDATA "GeoSocial\postgresql\data"
 
 $DataRoot = Join-Path $env:PROGRAMDATA "GeoSocial"
-$Logs = Join-Path $DataRoot "logs"
-
 $AppPidFile = Join-Path $DataRoot "geosocial.pid"
 
 Write-Host ""
 Write-Host "Deteniendo GeoSocial..."
 Write-Host ""
 
+# 1. Detener FastAPI
 if (Test-Path $AppPidFile) {
 
-    $PidText = (Get-Content $AppPidFile -ErrorAction SilentlyContinue |
-        Select-Object -First 1)
+    $PidText = (Get-Content $AppPidFile -ErrorAction Stop |
+        Select-Object -First 1).Trim()
 
-    if ($PidText -match '^\d+$') {
+    if ($PidText -notmatch '^\d+$') {
+        throw "El archivo PID contiene un valor invalido. No se modifico."
+    }
 
-        $AppProcess = Get-CimInstance Win32_Process `
-            -Filter "ProcessId = $PidText" `
-            -ErrorAction SilentlyContinue
+    $AppPid = [int]$PidText
 
-        if ($AppProcess) {
+    $AppProcess = Get-Process -Id $AppPid -ErrorAction SilentlyContinue
 
-            $IsGeoSocial = (
-                $AppProcess.ExecutablePath -eq $Python -and
-                $AppProcess.CommandLine -match 'uvicorn.*app\.main:app'
-            )
+    $PortOwners = @(
+        Get-NetTCPConnection -LocalPort 8000 -State Listen `
+            -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique
+    )
 
-            if ($IsGeoSocial) {
+    $IsGeoSocial = (
+        $AppProcess -and
+        $AppProcess.ProcessName -ieq "python" -and
+        $PortOwners.Count -eq 1 -and
+        [int]$PortOwners[0] -eq $AppPid
+    )
 
-                Stop-Process -Id ([int]$PidText) -ErrorAction Stop
+    if (!$IsGeoSocial) {
+        throw "No se pudo validar que el PID registrado sea el servidor GeoSocial. No se detuvo."
+    }
 
-                $Stopped = $false
+    Write-Host "Proceso GeoSocial validado. PID: $AppPid"
 
-                for ($i = 0; $i -lt 20; $i++) {
-                    Start-Sleep -Milliseconds 500
+    
+    $TaskKill = Join-Path $env:WINDIR "System32\taskkill.exe"
 
-                    $Check = Get-Process -Id ([int]$PidText) `
-                        -ErrorAction SilentlyContinue
+    & $TaskKill /PID $AppPid /T /F
 
-                    if (!$Check) {
-                        $Stopped = $true
-                        break
-                    }
-                }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Windows no pudo terminar el proceso FastAPI. Codigo: $LASTEXITCODE"
+    }
 
-                if (!$Stopped) {
-                    throw "FastAPI no terminó dentro del tiempo esperado."
-                }
+    $Stopped = $false
 
-                Write-Host "FastAPI detenido correctamente."
-            }
-            else {
-                Write-Warning "El PID registrado no corresponde al proceso esperado. No se detuvo."
-            }
-        }
-        else {
-            Write-Host "El proceso de GeoSocial ya no estaba activo."
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 500
+
+        if (!(Get-Process -Id $AppPid -ErrorAction SilentlyContinue)) {
+            $Stopped = $true
+            break
         }
     }
-    else {
-        Write-Warning "El archivo PID contiene un valor inválido."
+
+    if (!$Stopped) {
+        throw "FastAPI no termino dentro del tiempo esperado."
     }
+
+
+    if (!$Stopped) {
+        throw "FastAPI no termino dentro del tiempo esperado."
+    }
+
+    Write-Host "FastAPI detenido correctamente."
 
     Remove-Item $AppPidFile -Force
 }
@@ -76,18 +84,21 @@ else {
 }
 
 if (!(Test-Path $PgCtl)) {
-    Write-Warning "No se encontró pg_ctl.exe. Se omite la detención de PostgreSQL."
+    throw "No se encontro pg_ctl.exe."
 }
-elseif (Test-Path (Join-Path $PgData "PG_VERSION")) {
 
+if (!(Test-Path (Join-Path $PgData "PG_VERSION"))) {
+    Write-Host "No existe un cluster PostgreSQL inicializado."
+}
+else {
     Write-Host ""
-    Write-Host "Deteniendo PostgreSQL..."
+    Write-Host "Comprobando PostgreSQL..."
 
-    & $PgCtl -D $PgData status 2>&1 | Out-Host
+    $PgStatusOutput = & $PgCtl -D $PgData status 2>&1
     $PgStatus = $LASTEXITCODE
+    $PgStatusOutput | Out-Host
 
     if ($PgStatus -eq 0) {
-
         & $PgCtl -D $PgData -m fast -w stop
 
         if ($LASTEXITCODE -ne 0) {
@@ -100,9 +111,6 @@ elseif (Test-Path (Join-Path $PgData "PG_VERSION")) {
         Write-Host "PostgreSQL ya estaba detenido."
     }
 }
-else {
-    Write-Host "No existe un clúster PostgreSQL inicializado."
-}
 
 Write-Host ""
 Write-Host "======================================"
@@ -111,4 +119,3 @@ Write-Host "======================================"
 Write-Host ""
 Write-Host "Los datos y registros se conservaron."
 Write-Host "Ubicacion de datos: $DataRoot"
-Write-Host ""
