@@ -259,7 +259,7 @@ async function listar() {
 
       const eliminarEIC = document.createElement("button");
       eliminarEIC.type = "button";
-      eliminarEIC.textContent = "Eliminar EIC 2025";
+      eliminarEIC.textContent = "Eliminar conjunto";
       eliminarEIC.className = "gs-delete-dataset";
 
       eliminarEIC.addEventListener("click", async () => {

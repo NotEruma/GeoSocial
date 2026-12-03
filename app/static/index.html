@@ -23,6 +23,17 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
   .gs-session-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:12px; }
   .gs-session-controls button { background:#2FA8A1; }
   .gs-session-controls button:hover { background:#238B86; }
+  /* Administración de cartografía: tarjetas separadas y con respiración inferior. */
+  .gs-import-card { display:block; box-sizing:border-box; width:100%; margin:0 0 22px; padding:18px; border:1px solid #dce5eb; border-radius:12px; background:#fff; }
+  .gs-import-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+  .gs-import-card-head h4 { margin:0 0 6px; }
+  .gs-import-card-head p { margin:0; }
+  .gs-import-actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .gs-dataset-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid #e5ebef; }
+  .gs-dataset-row p { margin:5px 0; }
+  .gs-dataset-row small { color:#586a78; overflow-wrap:anywhere; }
+  .gs-delete-dataset { flex:0 0 auto; background:#a33d3d; }
+  @media (max-width:640px) { .gs-import-card-head,.gs-dataset-row { flex-direction:column; align-items:stretch; } .gs-delete-dataset { width:100%; } }
   </style>
 </head>
  <body>

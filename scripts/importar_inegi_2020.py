@@ -180,22 +180,36 @@ def import_data(dsn,csv_path,original_path=None,original_filename=None):
                 for localidad,level,geo,ageb,mza,parent,vals,special in rows:
                     parameters=[ids[geo],dataset_id]+[vals[code] for code in numeric_columns]+[Jsonb(special)]
                     cur.execute(statement,parameters)
+
                 cur.execute('''INSERT INTO importacion
                     (conjunto_datos_id,fin,estado,filas_leidas,filas_importadas,detalle)
                     VALUES (%s,now(),'completada',%s,%s,%s)''',
-                    (dataset_id,len(rows),len(rows),'Importación reproducible de CSV seleccionado. SHA-256 de archivo fuente (original, si se proporcionó): '+fingerprint))
-                    catalogo = sincronizar_catalogo_censal(
-                        cur,
-                        dataset_id
+                    (
+                        dataset_id,
+                        len(rows),
+                        len(rows),
+                        'Importación reproducible de CSV seleccionado. '
+                        'SHA-256 de archivo fuente: ' + fingerprint
                     )
-        # Se confirma la transacción al salir del contexto.
-    print(f'IMPORTACION OK: {len(rows)} filas procesadas; conjunto_datos_id={dataset_id}')
-        return {
+                )
+
+                catalogo = sincronizar_catalogo_censal(
+                    cur,
+                    dataset_id
+                )
+    
+    print(
+        f'IMPORTACION OK: {len(rows)} filas procesadas; '
+        f'conjunto_datos_id={dataset_id}'
+    )
+
+    return {
         'conjunto_datos_id': dataset_id,
         'filas_importadas': len(rows),
         'niveles': dict(levels),
         'catalogo': catalogo
     }
+
 
 def main():
     parser=argparse.ArgumentParser(description='Carga INEGI 2020 a GeoSocial PostgreSQL/PostGIS V1')

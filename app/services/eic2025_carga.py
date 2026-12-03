@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 from app.core.database import connect
 from scripts.resumen_eic2025 import calcular
+from app.services.eic2025_indicadores import INDICADORES_EIC2025
 
 logger = logging.getLogger(__name__)
 MAX_BYTES_POR_CSV = 2 * 1024 * 1024 * 1024
@@ -13,8 +14,8 @@ SQL_UPSERT = """
 INSERT INTO public.indicadores_encuesta
 (fuente, anio, cvegeo, clave_indicador, nombre_indicador, grupo,
  archivo_origen, variable_origen, numerador_expandido, denominador_expandido,
- registros_validos, porcentaje, estado, nota)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'preliminar', %s)
+ registros_validos, porcentaje, estado, nota, indicador_id, conjunto_datos_id)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'preliminar', %s, %s, %s)
 ON CONFLICT (fuente, anio, cvegeo, clave_indicador)
 DO UPDATE SET nombre_indicador = EXCLUDED.nombre_indicador,
  grupo = EXCLUDED.grupo, archivo_origen = EXCLUDED.archivo_origen,
@@ -23,7 +24,8 @@ DO UPDATE SET nombre_indicador = EXCLUDED.nombre_indicador,
  denominador_expandido = EXCLUDED.denominador_expandido,
  registros_validos = EXCLUDED.registros_validos,
  porcentaje = EXCLUDED.porcentaje, nota = EXCLUDED.nota,
- estado = 'preliminar', error_estandar = NULL,
+ estado = 'preliminar', indicador_id = EXCLUDED.indicador_id,
+ conjunto_datos_id = EXCLUDED.conjunto_datos_id, error_estandar = NULL,
  coeficiente_variacion = NULL, intervalo_inferior = NULL,
  intervalo_superior = NULL, fecha_importacion = CURRENT_TIMESTAMP
 """
@@ -76,13 +78,64 @@ def importar_csv_eic2025(viviendas, personas):
 
     with connect() as conexion:
         with conexion.cursor() as cur:
+            cur.execute("SELECT id FROM public.fuente WHERE siglas = 'INEGI' ORDER BY id LIMIT 1")
+            fuente = cur.fetchone()
+            if fuente is None:
+                raise RuntimeError("No existe la fuente INEGI en la tabla fuente.")
+
+            cur.execute("""
+                INSERT INTO public.conjunto_datos
+                    (fuente_id, nombre, anio_referencia, nombre_archivo, version)
+                VALUES (%s, 'Encuesta Intercensal 2025 - Coatzacoalcos', 2025,
+                        'EIC 2025 · microdatos municipales', 'preliminar')
+                ON CONFLICT (fuente_id, nombre, anio_referencia, version)
+                DO UPDATE SET nombre_archivo = EXCLUDED.nombre_archivo
+                RETURNING id
+            """, (fuente["id"],))
+            conjunto_id = cur.fetchone()["id"]
+
+            definiciones = {}
+            for definicion in INDICADORES_EIC2025:
+                cur.execute("""
+                    INSERT INTO public.indicador_definicion
+                        (fuente_tipo, clave, nombre, grupo, unidad,
+                         descripcion, metodo_calculo, columna_origen, activo)
+                    VALUES ('eic', %s, %s, %s, 'porcentaje', %s,
+                            'Porcentaje exploratorio calculado con factores de expansión',
+                            %s, TRUE)
+                    ON CONFLICT (fuente_tipo, clave)
+                    DO UPDATE SET nombre = EXCLUDED.nombre,
+                                  grupo = EXCLUDED.grupo,
+                                  unidad = EXCLUDED.unidad,
+                                  descripcion = EXCLUDED.descripcion,
+                                  metodo_calculo = EXCLUDED.metodo_calculo,
+                                  columna_origen = EXCLUDED.columna_origen,
+                                  activo = TRUE
+                    RETURNING id
+                """, (definicion.clave, definicion.etiqueta,
+                      definicion.grupo, definicion.nota or None,
+                      definicion.variable))
+                indicador_id = cur.fetchone()["id"]
+                definiciones[definicion.clave] = indicador_id
+                cur.execute("""
+                    INSERT INTO public.indicador_disponibilidad
+                        (indicador_id, conjunto_datos_id, nivel_geografico,
+                         representacion, estado, notas)
+                    VALUES (%s, %s, 'municipio', 'resumen', 'preliminar',
+                            'Estimación exploratoria municipal; no equivale a tabulado oficial.')
+                    ON CONFLICT (indicador_id, conjunto_datos_id, nivel_geografico)
+                    DO UPDATE SET representacion = 'resumen',
+                                  estado = 'preliminar',
+                                  notas = EXCLUDED.notas
+                """, (indicador_id, conjunto_id))
+
             for i in indicadores:
                 cur.execute(SQL_UPSERT, (
                     'EIC 2025', 2025, '30039', i['clave'], i['nombre'],
                     i['grupo'], i['archivo'], i['variable'],
                     i['numerador_expandido'], i['denominador_expandido'],
                     i['registros_validos'], i['porcentaje_exploratorio'],
-                    i.get('nota', ''),
+                    i.get('nota', ''), definiciones[i['clave']], conjunto_id,
                 ))
     logger.info('Se actualizaron 12 indicadores EIC2025 preliminares para 30039')
     return {

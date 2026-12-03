@@ -14,24 +14,24 @@ CREATE TABLE IF NOT EXISTS public.cartografia_importacion (
 );
 
 ALTER TABLE public.unidad_geografica
-ADD COLUMN IF NOT EXISTS cartografia_importacion_id BIGINT;
+    ADD COLUMN IF NOT EXISTS cartografia_importacion_id BIGINT;
 
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT 1
-        FROM pg_constraint
+        SELECT 1 FROM pg_constraint
         WHERE conname = 'fk_unidad_cartografia_importacion'
+          AND conrelid = 'public.unidad_geografica'::regclass
     ) THEN
         ALTER TABLE public.unidad_geografica
-        ADD CONSTRAINT fk_unidad_cartografia_importacion
-        FOREIGN KEY (cartografia_importacion_id)
-        REFERENCES public.cartografia_importacion(id)
-        ON DELETE SET NULL;
+            ADD CONSTRAINT fk_unidad_cartografia_importacion
+            FOREIGN KEY (cartografia_importacion_id)
+            REFERENCES public.cartografia_importacion(id)
+            ON DELETE SET NULL;
     END IF;
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_unidad_cartografia_importacion
-ON public.unidad_geografica(cartografia_importacion_id);
+    ON public.unidad_geografica(cartografia_importacion_id);
 
 COMMIT;

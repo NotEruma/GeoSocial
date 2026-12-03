@@ -53,18 +53,43 @@ def eliminar_eic2025(confirmar: bool = Query(False)):
 
     with connect() as conexion:
         with conexion.cursor() as cur:
-            cur.execute(
-                """
+            cur.execute("""
+                SELECT id FROM public.conjunto_datos
+                WHERE nombre = 'Encuesta Intercensal 2025 - Coatzacoalcos'
+                  AND anio_referencia = 2025
+                ORDER BY id DESC LIMIT 1 FOR UPDATE
+            """)
+            conjunto = cur.fetchone()
+            cur.execute("""
                 DELETE FROM public.indicadores_encuesta
-                WHERE fuente = %s
-                  AND anio = %s
-                  AND cvegeo = %s
-                """,
-                ('EIC 2025', 2025, '30039')
-            )
+                WHERE fuente = 'EIC 2025' AND anio = 2025 AND cvegeo = '30039'
+            """)
             eliminados = cur.rowcount
+            disponibilidades = 0
+            if conjunto:
+                cur.execute("""
+                    SELECT COUNT(*) AS total
+                    FROM public.resultado_indicador ri
+                    JOIN public.indicador_disponibilidad d
+                      ON d.id = ri.disponibilidad_id
+                    WHERE d.conjunto_datos_id = %s
+                """, (conjunto['id'],))
+                dependencias = cur.fetchone()['total']
+                if dependencias:
+                    raise HTTPException(
+                        409,
+                        'EIC 2025 tiene resultados derivados asociados; no se eliminó el catálogo.'
+                    )
+                cur.execute("""
+                    DELETE FROM public.indicador_disponibilidad
+                    WHERE conjunto_datos_id = %s
+                """, (conjunto['id'],))
+                disponibilidades = cur.rowcount
+                cur.execute("DELETE FROM public.conjunto_datos WHERE id = %s", (conjunto['id'],))
 
     return {
         'mensaje': 'EIC 2025 eliminada correctamente.',
-        'registros_eliminados': eliminados
+        'registros_eliminados': eliminados,
+        'disponibilidades_eliminadas': disponibilidades,
+        'catalogo_indicadores_conservado': True,
     }

@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from psycopg.errors import ForeignKeyViolation
 from app.core.auth import requerir_permiso
 from app.core.permissions import Permiso
-from app.services.cartografia_zip import importar_cartografia_zip
 from app.services.archivos_comprimidos import csv_desde_zip
 from app.services.datos_inegi import (
     importar_archivo_original, listar_conjuntos_censales, eliminar_conjunto_censal,
