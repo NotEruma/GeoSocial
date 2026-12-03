@@ -199,7 +199,9 @@ async function listar() {
 
           estado.textContent =
             `Eliminados ${resultado.registros_eliminados} registros.`;
-
+            document.dispatchEvent(
+              new Event("geosocial:datos-actualizados")
+            );
           await listar();
 
         } catch (error) {
@@ -331,8 +333,14 @@ async function listar() {
         method: "POST", headers: autorizado(), body: form
       });
       const data = await respuestaJSON(response);
-      estado.textContent = `Importación completada: ${data.filas_importadas} registros. ` +
-        `Localidades: ${data.niveles.localidad}; AGEB: ${data.niveles.ageb}; manzanas: ${data.niveles.manzana}.`;
+      estado.textContent =
+        `Importación completada: ${data.filas_importadas} registros. ` +
+        `Indicadores sincronizados: ${data.catalogo?.indicadores ?? 0}.`;
+
+      document.dispatchEvent(
+        new Event("geosocial:datos-actualizados")
+      );
+
       await listar();
     } catch (error) {
       estado.textContent = `No se importó: ${error.message}`;

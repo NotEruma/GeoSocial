@@ -980,6 +980,7 @@ function iniciarGeoSocialMapa() {
     }
   }
   document.addEventListener("geosocial:datos-actualizados", () => {
+    cacheGeografico.clear();
     void iniciar();
   });
   void iniciar();

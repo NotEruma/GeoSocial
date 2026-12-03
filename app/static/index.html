@@ -450,6 +450,31 @@ body{margin:0;background:#f5f7fb;color:#213047;font:15px system-ui, sans-serif}h
       </section>
     </div>
 
+    <section class="gs-import-card">
+      <div class="gs-import-card-head">
+        <div>
+          <h4>Cartografía cargada</h4>
+          <p class="muted">
+            Consulta y administra los conjuntos cartográficos
+            registrados en la base de datos.
+          </p>
+        </div>
+      </div>
+
+      <div class="gs-import-actions">
+        <button id="actualizarCartografias" type="button">
+          Actualizar lista
+        </button>
+      </div>
+
+      <div
+        id="listaCartografias"
+        aria-live="polite"
+      >
+        Consultando cartografía...
+      </div>
+    </section>
+
     <div class="box">
       <h3>Estado de la base de datos</h3>
       <button id="healthBtn" type="button">Comprobar conexión</button>

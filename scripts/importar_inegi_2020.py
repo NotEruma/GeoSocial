@@ -8,6 +8,14 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.services.catalogo_censal import sincronizar_catalogo_censal
 
 COLUMNS = [
  'POBTOT','POBFEM','POBMAS','P_60YMAS','P_60YMAS_F','P_60YMAS_M',
@@ -176,9 +184,18 @@ def import_data(dsn,csv_path,original_path=None,original_filename=None):
                     (conjunto_datos_id,fin,estado,filas_leidas,filas_importadas,detalle)
                     VALUES (%s,now(),'completada',%s,%s,%s)''',
                     (dataset_id,len(rows),len(rows),'Importación reproducible de CSV seleccionado. SHA-256 de archivo fuente (original, si se proporcionó): '+fingerprint))
+                    catalogo = sincronizar_catalogo_censal(
+                        cur,
+                        dataset_id
+                    )
         # Se confirma la transacción al salir del contexto.
     print(f'IMPORTACION OK: {len(rows)} filas procesadas; conjunto_datos_id={dataset_id}')
-    return {'conjunto_datos_id': dataset_id, 'filas_importadas': len(rows), 'niveles': dict(levels)}
+        return {
+        'conjunto_datos_id': dataset_id,
+        'filas_importadas': len(rows),
+        'niveles': dict(levels),
+        'catalogo': catalogo
+    }
 
 def main():
     parser=argparse.ArgumentParser(description='Carga INEGI 2020 a GeoSocial PostgreSQL/PostGIS V1')

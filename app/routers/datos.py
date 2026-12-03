@@ -11,9 +11,50 @@ from app.services.archivos_comprimidos import csv_desde_zip
 from app.services.datos_inegi import (
     importar_archivo_original, listar_conjuntos_censales, eliminar_conjunto_censal,
 )
+from app.services.cartografia_zip import (
+    importar_cartografia_zip,
+    listar_cartografias,
+    eliminar_cartografia,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/admin/datos', tags=['Administración - Datos'])
+
+@router.get(
+    "/cartografia",
+    dependencies=[
+        Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))
+    ]
+)
+def obtener_cartografias():
+    return listar_cartografias()
+
+
+@router.delete(
+    "/cartografia/{cartografia_id}",
+    dependencies=[
+        Depends(requerir_permiso(Permiso.DATOS_ELIMINAR))
+    ]
+)
+def borrar_cartografia(
+    cartografia_id: int,
+    confirmar: bool = Query(False)
+):
+    if not confirmar:
+        raise HTTPException(
+            400,
+            "Debes confirmar la eliminación de la cartografía."
+        )
+
+    resultado = eliminar_cartografia(cartografia_id)
+
+    if resultado is None:
+        raise HTTPException(
+            404,
+            "No existe esa importación cartográfica."
+        )
+
+    return resultado
 
 @router.get('/conjuntos', dependencies=[Depends(requerir_permiso(Permiso.DATOS_IMPORTAR))])
 def conjuntos():

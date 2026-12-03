@@ -102,7 +102,7 @@ class CartografiaService:
     ):
         """Compara claves INEGI y PostgreSQL."""
 
-        claves_mapa = cls.obtener_claves_shapefile(nivel)
+        claves_mapa = cls.obtener_claves_shapefile(nivel, carpeta)
         claves_bd = cls.obtener_claves_bd(nivel)
 
         coincidencias = claves_mapa & claves_bd
@@ -123,7 +123,8 @@ class CartografiaService:
         cls,
         nivel: str,
         carpeta: Path | None = None,
-        conexion=None
+        conexion=None,
+        cartografia_id: int | None = None
     ):
 
         if nivel not in CAPAS:
@@ -206,11 +207,13 @@ class CartografiaService:
                                 ST_GeomFromWKB(%s),
                                 4326
                             ),
-                            anio_marco = 2020
+                            anio_marco = 2020,
+                            cartografia_importacion_id = %s
                             WHERE cvegeo = %s
-                              AND tipo = %s
+                            AND tipo = %s
                         """, (
                             bytes(geometria.wkb),
+                            cartografia_id,
                             clave,
                             nivel
                         ))
