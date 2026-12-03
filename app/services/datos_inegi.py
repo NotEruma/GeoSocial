@@ -11,7 +11,8 @@ from scripts.importar_inegi_2020 import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-ORIGINALES = ROOT / 'data' / 'originales'
+DATA_ROOT = Path(os.environ.get("GEOSOCIAL_DATA_DIR", ROOT / "data"))
+ORIGINALES = DATA_ROOT / "originales"
 MAX_BYTES = 150 * 1024 * 1024
 
 def preparar_censo_2020(original: Path, salida: Path) -> dict:
@@ -67,7 +68,7 @@ def importar_archivo_original(archivo, nombre_original: str, dsn: str) -> dict:
             shutil.copy2(original, archivo_respaldo)
         return {**resumen, **carga,
                 'sha256_original': digest.hexdigest(),
-                'respaldo': str(archivo_respaldo.relative_to(ROOT))}
+                'respaldo': str(archivo_respaldo.relative_to(DATA_ROOT))}
 
 def listar_conjuntos_censales() -> list[dict]:
     with connect() as conn, conn.cursor() as cur:

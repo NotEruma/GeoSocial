@@ -8,7 +8,6 @@ from app.routers import (
     sistema,
     territorios,
     mapas,
-    importaciones,
     indicadores,
     resumen,
     usuarios,
@@ -33,7 +32,6 @@ app = FastAPI(
 app.include_router(sistema.router)
 app.include_router(territorios.router)
 app.include_router(mapas.router)
-app.include_router(importaciones.router)
 app.include_router(indicadores.router)
 app.include_router(resumen.router)
 app.include_router(datos.router)
