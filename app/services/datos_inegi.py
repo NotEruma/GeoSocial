@@ -100,6 +100,7 @@ def eliminar_conjunto_censal(conjunto_id: int) -> dict | None:
         cur.execute('DELETE FROM importacion WHERE conjunto_datos_id = %s', (conjunto_id,))
         cur.execute('DELETE FROM datos_censales WHERE conjunto_datos_id = %s', (conjunto_id,))
         eliminados = cur.rowcount
+        cur.execute('DELETE FROM indicador_disponibilidad WHERE conjunto_datos_id = %s', (conjunto_id,))
         cur.execute('DELETE FROM conjunto_datos WHERE id = %s', (conjunto_id,))
         return {'id': conjunto_id, 'nombre': conjunto['nombre'],
                 'registros_eliminados': eliminados,
