@@ -88,6 +88,17 @@ document.addEventListener("DOMContentLoaded", () => {
     >
       Cambiar modalidad
     </button>
+    <div class="gs-carga-acciones">
+  <button
+    id="eicProcesarBtn"
+    class="btn btn-primary"
+    type="button"
+  >
+    Validar e importar
+  </button>
+</div>
+
+<p id="eicEstado" class="gs-import-estado" role="status" aria-live="polite"></p>
   `;
  
 const archivoZipInput = bloque.querySelector("#eicZip");

@@ -979,7 +979,9 @@ function iniciarGeoSocialMapa() {
         `No se pudo cargar el catálogo: ${error.message}`;
     }
   }
-
+  document.addEventListener("geosocial:datos-actualizados", () => {
+    void iniciar();
+  });
   void iniciar();
 }
 

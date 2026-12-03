@@ -1,10 +1,11 @@
 import csv
 import logging
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from app.core.auth import requerir_permiso
 from app.core.permissions import Permiso
 from app.services.archivos_comprimidos import csv_desde_zip
 from app.services.eic2025_carga import importar_csv_eic2025
+from app.core.database import connect
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/admin/datos', tags=['Administración - EIC 2025'])
@@ -38,3 +39,32 @@ def subir_eic2025(
         for subida in (viviendas, personas, paquete):
             if subida is not None:
                 subida.file.close()
+
+@router.delete(
+    '/eic-2025',
+    dependencies=[Depends(requerir_permiso(Permiso.DATOS_ELIMINAR))]
+)
+def eliminar_eic2025(confirmar: bool = Query(False)):
+    if not confirmar:
+        raise HTTPException(
+            400,
+            'Debes confirmar la eliminación de EIC 2025.'
+        )
+
+    with connect() as conexion:
+        with conexion.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM public.indicadores_encuesta
+                WHERE fuente = %s
+                  AND anio = %s
+                  AND cvegeo = %s
+                """,
+                ('EIC 2025', 2025, '30039')
+            )
+            eliminados = cur.rowcount
+
+    return {
+        'mensaje': 'EIC 2025 eliminada correctamente.',
+        'registros_eliminados': eliminados
+    }

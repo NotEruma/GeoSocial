@@ -229,6 +229,13 @@ CREATE TABLE public.fuente (
     url_oficial text
 );
 
+INSERT INTO public.fuente (siglas, nombre, url_oficial)
+VALUES (
+    'INEGI',
+    'Instituto Nacional de Estadística y Geografía',
+    'https://www.inegi.org.mx/'
+)
+ON CONFLICT (siglas) DO NOTHING;
 
 --
 -- Name: fuente_id_seq; Type: SEQUENCE; Schema: public; Owner: -

@@ -436,15 +436,39 @@
       "change",
       pintarVisualizacion
     );
-    (async()=>{
+    async function cargarCatalogo() {
       try {
-        const r=await fetch('/api/catalogo/indicadores');
-        if(!r.ok)throw new Error(`HTTP ${r.status}`);
-        const data=await r.json(); catalogo=data.indicadores||[];
-        opciones(fuente,unico(catalogo.map(i=>i.fuente)),f=>f==='censo'?'Censo INEGI':f==='eic'?'Encuesta Intercensal':f);
-        actualizarAnio(); await consultar();
-      } catch(e) {estado.textContent=`Error al obtener catálogo: ${e.message}`;}
-    })();
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar,{once:true});else montar();
+        const r = await fetch('/api/catalogo/indicadores', {
+          cache: 'no-store'
+        });
+
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
+        const data = await r.json();
+        catalogo = data.indicadores || [];
+
+        opciones(
+          fuente,
+          unico(catalogo.map(i => i.fuente)),
+          f => f === 'censo'
+            ? 'Censo INEGI'
+            : f === 'eic'
+              ? 'Encuesta Intercensal'
+              : f
+        );
+
+        actualizarAnio();
+        await consultar();
+
+      } catch (e) {
+        estado.textContent = `Error al obtener catálogo: ${e.message}`;
+      }
+    }
+
+    document.addEventListener(
+      'geosocial:datos-actualizados',
+      cargarCatalogo
+    );
+
+    void cargarCatalogo();}
 })();

@@ -255,11 +255,45 @@ async function listar() {
 
       info.append(titulo, detalle, aviso);
 
-      const etiqueta = document.createElement("span");
-      etiqueta.className = "gs-dataset-badge";
-      etiqueta.textContent = "Importado";
+      const eliminarEIC = document.createElement("button");
+      eliminarEIC.type = "button";
+      eliminarEIC.textContent = "Eliminar EIC 2025";
+      eliminarEIC.className = "gs-delete-dataset";
 
-      fila.append(info, etiqueta);
+      eliminarEIC.addEventListener("click", async () => {
+        if (!confirm(
+          "¿Eliminar todos los indicadores de EIC 2025 de Coatzacoalcos (30039)?"
+        )) return;
+
+        eliminarEIC.disabled = true;
+
+        try {
+          const respuesta = await fetch(
+            "/api/admin/datos/eic-2025?confirmar=true",
+            {
+              method: "DELETE",
+              headers: autorizado()
+            }
+          );
+
+          const resultado = await respuestaJSON(respuesta);
+
+          estado.textContent =
+            `${resultado.mensaje} Registros eliminados: ${resultado.registros_eliminados}.`;
+
+          document.dispatchEvent(
+            new Event("geosocial:datos-actualizados")
+          );
+
+          await listar();
+
+        } catch (error) {
+          estado.textContent = error.message;
+          eliminarEIC.disabled = false;
+        }
+      });
+
+      fila.append(info, eliminarEIC);
       filas.append(fila);
     }
 
