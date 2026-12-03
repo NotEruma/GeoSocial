@@ -21,21 +21,21 @@ SET row_security = off;
 -- Name: tiger; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA tiger;
+CREATE SCHEMA IF NOT EXISTS tiger;
 
 
 --
 -- Name: tiger_data; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA tiger_data;
+CREATE SCHEMA IF NOT EXISTS tiger_data;
 
 
 --
 -- Name: topology; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA topology;
+CREATE SCHEMA IF NOT EXISTS topology;
 
 
 --
@@ -229,7 +229,6 @@ CREATE TABLE public.fuente (
     url_oficial text
 );
 
-
 --
 -- Name: fuente_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
@@ -242,6 +241,14 @@ ALTER TABLE public.fuente ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     NO MAXVALUE
     CACHE 1
 );
+
+INSERT INTO public.fuente (siglas, nombre, url_oficial)
+SELECT 'INEGI', 'Instituto Nacional de Estadística y Geografía',
+       'https://www.inegi.org.mx/'
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.fuente WHERE siglas = 'INEGI'
+);
+
 
 
 --
@@ -1000,9 +1007,8 @@ ALTER TABLE ONLY public.unidad_geografica
 
 
 
--- Administración de versiones de cartografía.
-BEGIN;
 
+-- Administración de cartografía: parte integral del esquema GeoSocial.
 CREATE TABLE IF NOT EXISTS public.cartografia_importacion (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     clave VARCHAR(80) NOT NULL UNIQUE,
@@ -1021,20 +1027,13 @@ ALTER TABLE public.unidad_geografica
 
 DO $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'fk_unidad_cartografia_importacion'
-          AND conrelid = 'public.unidad_geografica'::regclass
-    ) THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_unidad_cartografia_importacion') THEN
         ALTER TABLE public.unidad_geografica
             ADD CONSTRAINT fk_unidad_cartografia_importacion
             FOREIGN KEY (cartografia_importacion_id)
-            REFERENCES public.cartografia_importacion(id)
-            ON DELETE SET NULL;
+            REFERENCES public.cartografia_importacion(id) ON DELETE SET NULL;
     END IF;
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_unidad_cartografia_importacion
     ON public.unidad_geografica(cartografia_importacion_id);
-
-COMMIT;

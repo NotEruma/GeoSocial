@@ -46,6 +46,64 @@ def _copiar_csv(archivo, destino: Path):
     if bytes_total == 0:
         raise ValueError('Se recibió un CSV vacío.')
 
+def _registrar_catalogo_eic(cur):
+    """Registra el conjunto, definiciones y disponibilidad municipal EIC."""
+    cur.execute("""
+        INSERT INTO public.fuente (siglas, nombre, url_oficial)
+        VALUES ('INEGI', 'Instituto Nacional de Estadística y Geografía',
+                'https://www.inegi.org.mx/')
+        ON CONFLICT (siglas) DO UPDATE SET nombre = EXCLUDED.nombre
+        RETURNING id
+    """)
+    fuente_id = cur.fetchone()['id']
+
+    cur.execute("""
+        INSERT INTO public.conjunto_datos
+            (fuente_id, nombre, anio_referencia, fecha_publicacion,
+             fecha_descarga, url_origen, nombre_archivo, version)
+        VALUES (%s, 'Encuesta Intercensal 2025 - Coatzacoalcos', 2025,
+                NULL, CURRENT_DATE, 'https://www.inegi.org.mx/',
+                'Viviendas30.csv + Personas30.csv', '2025-exploratorio')
+        ON CONFLICT (fuente_id, nombre, anio_referencia, version)
+        DO UPDATE SET fecha_descarga = CURRENT_DATE
+        RETURNING id
+    """, (fuente_id,))
+    conjunto_id = cur.fetchone()['id']
+
+    ids = {}
+    definiciones = {i.clave: i for i in INDICADORES_EIC2025}
+    for clave, definicion in definiciones.items():
+        cur.execute("""
+            INSERT INTO public.indicador_definicion
+                (fuente_tipo, clave, nombre, grupo, descripcion, unidad,
+                 metodo_calculo, columna_origen, activo)
+            VALUES ('eic', %s, %s, %s, %s, 'porcentaje', %s, %s, TRUE)
+            ON CONFLICT (fuente_tipo, clave)
+            DO UPDATE SET nombre = EXCLUDED.nombre,
+                grupo = EXCLUDED.grupo, descripcion = EXCLUDED.descripcion,
+                unidad = EXCLUDED.unidad,
+                metodo_calculo = EXCLUDED.metodo_calculo,
+                columna_origen = EXCLUDED.columna_origen, activo = TRUE
+            RETURNING id
+        """, (clave, definicion.etiqueta, definicion.grupo,
+              definicion.nota or 'Estimación exploratoria municipal EIC 2025.',
+              'Porcentaje de respuestas válidas con la condición indicada.',
+              definicion.variable))
+        indicador_id = cur.fetchone()['id']
+        ids[clave] = indicador_id
+        cur.execute("""
+            INSERT INTO public.indicador_disponibilidad
+                (indicador_id, conjunto_datos_id, nivel_geografico,
+                 representacion, estado, notas)
+            VALUES (%s, %s, 'municipio', 'resumen', 'preliminar',
+                    'Cobertura municipal Coatzacoalcos (30039); estimación exploratoria.')
+            ON CONFLICT (indicador_id, conjunto_datos_id, nivel_geografico)
+            DO UPDATE SET representacion = EXCLUDED.representacion,
+                estado = EXCLUDED.estado, notas = EXCLUDED.notas
+        """, (indicador_id, conjunto_id))
+    return conjunto_id, ids
+
+
 def importar_csv_eic2025(viviendas, personas):
     with tempfile.TemporaryDirectory(prefix='geosocial_eic2025_') as temporal:
         carpeta = Path(temporal)
@@ -78,69 +136,20 @@ def importar_csv_eic2025(viviendas, personas):
 
     with connect() as conexion:
         with conexion.cursor() as cur:
-            cur.execute("SELECT id FROM public.fuente WHERE siglas = 'INEGI' ORDER BY id LIMIT 1")
-            fuente = cur.fetchone()
-            if fuente is None:
-                raise RuntimeError("No existe la fuente INEGI en la tabla fuente.")
-
-            cur.execute("""
-                INSERT INTO public.conjunto_datos
-                    (fuente_id, nombre, anio_referencia, nombre_archivo, version)
-                VALUES (%s, 'Encuesta Intercensal 2025 - Coatzacoalcos', 2025,
-                        'EIC 2025 · microdatos municipales', 'preliminar')
-                ON CONFLICT (fuente_id, nombre, anio_referencia, version)
-                DO UPDATE SET nombre_archivo = EXCLUDED.nombre_archivo
-                RETURNING id
-            """, (fuente["id"],))
-            conjunto_id = cur.fetchone()["id"]
-
-            definiciones = {}
-            for definicion in INDICADORES_EIC2025:
-                cur.execute("""
-                    INSERT INTO public.indicador_definicion
-                        (fuente_tipo, clave, nombre, grupo, unidad,
-                         descripcion, metodo_calculo, columna_origen, activo)
-                    VALUES ('eic', %s, %s, %s, 'porcentaje', %s,
-                            'Porcentaje exploratorio calculado con factores de expansión',
-                            %s, TRUE)
-                    ON CONFLICT (fuente_tipo, clave)
-                    DO UPDATE SET nombre = EXCLUDED.nombre,
-                                  grupo = EXCLUDED.grupo,
-                                  unidad = EXCLUDED.unidad,
-                                  descripcion = EXCLUDED.descripcion,
-                                  metodo_calculo = EXCLUDED.metodo_calculo,
-                                  columna_origen = EXCLUDED.columna_origen,
-                                  activo = TRUE
-                    RETURNING id
-                """, (definicion.clave, definicion.etiqueta,
-                      definicion.grupo, definicion.nota or None,
-                      definicion.variable))
-                indicador_id = cur.fetchone()["id"]
-                definiciones[definicion.clave] = indicador_id
-                cur.execute("""
-                    INSERT INTO public.indicador_disponibilidad
-                        (indicador_id, conjunto_datos_id, nivel_geografico,
-                         representacion, estado, notas)
-                    VALUES (%s, %s, 'municipio', 'resumen', 'preliminar',
-                            'Estimación exploratoria municipal; no equivale a tabulado oficial.')
-                    ON CONFLICT (indicador_id, conjunto_datos_id, nivel_geografico)
-                    DO UPDATE SET representacion = 'resumen',
-                                  estado = 'preliminar',
-                                  notas = EXCLUDED.notas
-                """, (indicador_id, conjunto_id))
-
+            conjunto_id, ids_indicadores = _registrar_catalogo_eic(cur)
             for i in indicadores:
                 cur.execute(SQL_UPSERT, (
                     'EIC 2025', 2025, '30039', i['clave'], i['nombre'],
                     i['grupo'], i['archivo'], i['variable'],
                     i['numerador_expandido'], i['denominador_expandido'],
                     i['registros_validos'], i['porcentaje_exploratorio'],
-                    i.get('nota', ''), definiciones[i['clave']], conjunto_id,
+                    i.get('nota', ''), ids_indicadores[i['clave']], conjunto_id,
                 ))
     logger.info('Se actualizaron 12 indicadores EIC2025 preliminares para 30039')
     return {
         'fuente': 'EIC 2025', 'cvegeo': '30039', 'anio': 2025,
         'estado': 'preliminar', 'indicadores_actualizados': len(indicadores),
+        'conjunto_datos_id': conjunto_id,
         'archivos': resultado['archivos'],
         'aviso': 'Tabulados exploratorios sin medidas de precisión muestral; no publicables.',
     }

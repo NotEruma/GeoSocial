@@ -820,3 +820,19 @@ body {
   display: block;
   overflow-y: visible;
 }
+/* Acciones de eliminación: mantener contraste frente a reglas globales. */
+#listaConjuntos .gs-dataset-row button.gs-delete-dataset,
+#listaConjuntos .gs-dataset-row button.gs-delete-dataset:focus {
+    color: #8f1d1d; background: #fff1f0; border: 1px solid #e7aaa5;
+}
+#listaConjuntos .gs-dataset-row button.gs-delete-dataset:hover {
+    color: #7b1717; background: #ffe2df; border-color: #d98d86;
+}
+#listaCartografias .gs-dataset-row button.gs-delete-dataset {
+    color: #8f1d1d; background: #fff1f0; border: 1px solid #e7aaa5;
+}
+#listaCartografias .gs-dataset-row button.gs-delete-dataset:hover {
+    color: #7b1717; background: #ffe2df; border-color: #d98d86;
+}
+#listaCartografias { margin-bottom: 18px; }
+.gs-import-card:has(#listaCartografias) { margin-bottom: 26px; }

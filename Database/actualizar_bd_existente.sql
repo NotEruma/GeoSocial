@@ -1,3 +1,5 @@
+-- GeoSocial: actualización segura de cartografía para una base ya creada.
+-- Ejecutar una sola vez si los objetos aún no existen. Respaldar primero.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.cartografia_importacion (
@@ -18,16 +20,11 @@ ALTER TABLE public.unidad_geografica
 
 DO $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'fk_unidad_cartografia_importacion'
-          AND conrelid = 'public.unidad_geografica'::regclass
-    ) THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_unidad_cartografia_importacion') THEN
         ALTER TABLE public.unidad_geografica
             ADD CONSTRAINT fk_unidad_cartografia_importacion
             FOREIGN KEY (cartografia_importacion_id)
-            REFERENCES public.cartografia_importacion(id)
-            ON DELETE SET NULL;
+            REFERENCES public.cartografia_importacion(id) ON DELETE SET NULL;
     END IF;
 END $$;
 

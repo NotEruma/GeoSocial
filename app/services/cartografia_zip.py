@@ -2,9 +2,9 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from app.services.catalogo_censal import sincronizar_todos_catalogos_censales
 from app.core.database import connect
 from app.services.cartografia import CartografiaService
+from app.services.catalogo_censal import sincronizar_todos_catalogos_censales
 
 CAPAS = ("30a", "30m")
 EXTENSIONES = (".shp", ".shx", ".dbf", ".prj", ".cpg")
@@ -12,12 +12,12 @@ OBLIGATORIAS = (".shp", ".shx", ".dbf", ".prj")
 MAX_ZIP = 8 * 1024**3
 MAX_EXTRAIDO = 12 * 1024**3
 BLOQUE = 1024 * 1024
+CLAVE = "inegi_veracruz_2020"
 
 
 def importar_cartografia_zip(archivo, nombre: str) -> dict:
     if not nombre.lower().endswith(".zip"):
         raise ValueError("Selecciona el paquete ZIP original de cartografía.")
-
     archivo.file.seek(0, 2)
     tamano_zip = archivo.file.tell()
     archivo.file.seek(0)
@@ -51,7 +51,6 @@ def importar_cartografia_zip(archivo, nombre: str) -> dict:
                     requerido = capa + extension
                     if requerido not in seleccionados:
                         raise ValueError(f"Falta {requerido} en conjunto_de_datos/.")
-
             if sum(i.file_size for i in seleccionados.values()) > MAX_EXTRAIDO:
                 raise ValueError("Las capas superan el límite de extracción de 12 GiB.")
 
@@ -67,28 +66,25 @@ def importar_cartografia_zip(archivo, nombre: str) -> dict:
                             raise ValueError("Se superó el límite de extracción.")
                         salida.write(bloque)
 
-        # La carga completa (registro, geometrías y catálogo) es atómica.
+        # Metadatos y ambas capas se confirman como una sola transacción.
         with connect() as conexion:
             with conexion.cursor() as cur:
                 cur.execute("""
                     INSERT INTO public.cartografia_importacion
                         (clave, nombre, fuente, anio_marco, archivo_original, srid_destino)
-                    VALUES ('inegi_veracruz_2020',
-                            'Marco Geoestadístico de Veracruz 2020',
-                            'INEGI', 2020, %s, 4326)
+                    VALUES (%s, %s, 'INEGI', 2020, %s, 4326)
                     ON CONFLICT (clave) DO UPDATE SET
+                        nombre = EXCLUDED.nombre,
                         archivo_original = EXCLUDED.archivo_original,
                         fecha_carga = NOW()
                     RETURNING id
-                """, (Path(nombre.replace('\\', '/')).name,))
+                """, (CLAVE, "Marco Geoestadístico de Veracruz 2020", nombre))
                 cartografia_id = cur.fetchone()["id"]
-
                 cur.execute("""
                     UPDATE public.unidad_geografica
                     SET geom = NULL, cartografia_importacion_id = NULL
                     WHERE cartografia_importacion_id = %s
                 """, (cartografia_id,))
-
                 resultado_ageb = CartografiaService.importar_geometrias(
                     "ageb", carpeta=carpeta, conexion=conexion,
                     cartografia_id=cartografia_id,
@@ -105,11 +101,9 @@ def importar_cartografia_zip(archivo, nombre: str) -> dict:
                 catalogo = sincronizar_todos_catalogos_censales(cur)
 
         return {
-            "archivo": Path(nombre.replace('\\', '/')).name,
-            "estado": "completado", "srid": 4326,
-            "cartografia_id": cartografia_id,
-            "ageb": resultado_ageb, "manzana": resultado_manzana,
-            "catalogo": catalogo,
+            "archivo": nombre, "estado": "completado", "srid": 4326,
+            "cartografia_id": cartografia_id, "ageb": resultado_ageb,
+            "manzana": resultado_manzana, "catalogo": catalogo,
             "total_actualizados": resultado_ageb["importados"] + resultado_manzana["importados"],
         }
 
@@ -130,8 +124,8 @@ def eliminar_cartografia(cartografia_id: int) -> dict | None:
     with connect() as conn:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, nombre FROM public.cartografia_importacion
-                WHERE id = %s FOR UPDATE
+                SELECT id, nombre, archivo_original
+                FROM public.cartografia_importacion WHERE id = %s FOR UPDATE
             """, (cartografia_id,))
             conjunto = cur.fetchone()
             if conjunto is None:
