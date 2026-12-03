@@ -78,7 +78,7 @@ def listar_conjuntos_censales() -> list[dict]:
             JOIN fuente f ON f.id = cd.fuente_id
             LEFT JOIN datos_censales dc ON dc.conjunto_datos_id = cd.id
             WHERE f.siglas = 'INEGI'
-              AND cd.nombre LIKE 'Principales resultados por AGEB y manzana urbana%'
+              AND cd.nombre LIKE 'Principales resultados por AGEB y manzana urbana%%'
             GROUP BY cd.id
             ORDER BY cd.anio_referencia DESC, cd.id DESC
         ''')
@@ -91,7 +91,7 @@ def eliminar_conjunto_censal(conjunto_id: int) -> dict | None:
             SELECT cd.id, cd.nombre FROM conjunto_datos cd
             JOIN fuente f ON f.id = cd.fuente_id
             WHERE cd.id = %s AND f.siglas = 'INEGI'
-              AND cd.nombre LIKE 'Principales resultados por AGEB y manzana urbana%'
+              AND cd.nombre LIKE 'Principales resultados por AGEB y manzana urbana%%'
             FOR UPDATE OF cd
         ''', (conjunto_id,))
         conjunto = cur.fetchone()

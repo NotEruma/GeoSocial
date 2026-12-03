@@ -67,7 +67,7 @@ def sincronizar():
     with connect() as conn:
         with conn.cursor() as cur:
             cur.execute("""SELECT column_name FROM information_schema.columns
-                WHERE table_schema='topology' AND table_name='datos_censales'""")
+                WHERE table_schema='public' AND table_name='datos_censales'""")
             columnas = {r['column_name'] for r in cur.fetchall()}
             claves = [c for c in INDICADORES if c in columnas]
             if not claves:
