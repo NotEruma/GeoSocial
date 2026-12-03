@@ -12,6 +12,7 @@ $PgBin = Join-Path $Root "runtime\postgresql\bin"
 $PgData = Join-Path $env:PROGRAMDATA "GeoSocial\postgresql\data"
 
 $DataRoot = Join-Path $env:PROGRAMDATA "GeoSocial"
+$env:GEOSOCIAL_DATA_DIR = $DataRoot
 $Logs = Join-Path $DataRoot "logs"
 
 $PgLog = Join-Path $Logs "postgresql.log"
