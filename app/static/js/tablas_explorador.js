@@ -359,6 +359,20 @@
     document.addEventListener("geosocial:sesion", () => {
       if (state.indicador && state.error) void cargarValores();
     });
+
+    document.addEventListener(
+      "geosocial:datos-actualizados",
+      async () => {
+        controlador?.abort();
+        state.indicador = null;
+        state.fuente = null;
+        state.nivel = null;
+        state.resultados = [];
+        state.pagina = 0;
+        await cargarCatalogo();
+      }
+    );
+
     void cargarCatalogo();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montar, {once:true});

@@ -470,5 +470,8 @@
       cargarCatalogo
     );
 
-    void cargarCatalogo();}
+    void cargarCatalogo();
+  }
+
+  document.addEventListener("DOMContentLoaded", montar, { once: true });
 })();

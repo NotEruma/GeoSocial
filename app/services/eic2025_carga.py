@@ -57,18 +57,42 @@ def _registrar_catalogo_eic(cur):
     """)
     fuente_id = cur.fetchone()['id']
 
+    nombre_conjunto = 'Encuesta Intercensal 2025 - Coatzacoalcos'
+
     cur.execute("""
-        INSERT INTO public.conjunto_datos
-            (fuente_id, nombre, anio_referencia, fecha_publicacion,
-             fecha_descarga, url_origen, nombre_archivo, version)
-        VALUES (%s, 'Encuesta Intercensal 2025 - Coatzacoalcos', 2025,
-                NULL, CURRENT_DATE, 'https://www.inegi.org.mx/',
-                'Viviendas30.csv + Personas30.csv', '2025-exploratorio')
-        ON CONFLICT (fuente_id, nombre, anio_referencia, version)
-        DO UPDATE SET fecha_descarga = CURRENT_DATE
-        RETURNING id
-    """, (fuente_id,))
-    conjunto_id = cur.fetchone()['id']
+        SELECT id
+        FROM public.conjunto_datos
+        WHERE fuente_id = %s
+          AND nombre = %s
+          AND anio_referencia = 2025
+        ORDER BY id DESC
+        LIMIT 1
+    """, (fuente_id, nombre_conjunto))
+
+    conjunto_existente = cur.fetchone()
+
+    if conjunto_existente:
+        conjunto_id = conjunto_existente['id']
+
+        cur.execute("""
+            UPDATE public.conjunto_datos
+            SET fecha_descarga = CURRENT_DATE,
+                url_origen = 'https://www.inegi.org.mx/',
+                nombre_archivo = 'Viviendas30.csv + Personas30.csv'
+            WHERE id = %s
+        """, (conjunto_id,))
+    else:
+        cur.execute("""
+            INSERT INTO public.conjunto_datos
+                (fuente_id, nombre, anio_referencia, fecha_publicacion,
+                 fecha_descarga, url_origen, nombre_archivo, version)
+            VALUES (%s, %s, 2025, NULL, CURRENT_DATE,
+                    'https://www.inegi.org.mx/',
+                    'Viviendas30.csv + Personas30.csv', 'preliminar')
+            RETURNING id
+        """, (fuente_id, nombre_conjunto))
+
+        conjunto_id = cur.fetchone()['id']
 
     ids = {}
     definiciones = {i.clave: i for i in INDICADORES_EIC2025}

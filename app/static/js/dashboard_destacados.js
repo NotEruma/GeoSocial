@@ -394,5 +394,9 @@ function crearDona(indicador, valor) {
     void cargar();
   });
 
+  document.addEventListener("geosocial:datos-actualizados", () => {
+    void cargar();
+  });
+
   void cargar();
 });

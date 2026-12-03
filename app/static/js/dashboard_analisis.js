@@ -191,5 +191,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("geosocial:sesion", cargar);
+  document.addEventListener("geosocial:datos-actualizados", cargar);
+
   void cargar();
 });

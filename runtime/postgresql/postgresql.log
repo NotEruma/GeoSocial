@@ -1,0 +1,148 @@
+2026-12-02 23:00:43.256 CST [14304] LOG:  iniciando PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-12-02 23:00:43.257 CST [14304] LOG:  escuchando en la dirección IPv4 «127.0.0.1», port 54327
+2026-12-02 23:00:43.354 CST [20208] LOG:  el sistema de bases de datos fue apagado en 2026-12-02 22:56:00 CST
+2026-12-02 23:00:43.392 CST [14304] LOG:  el sistema de bases de datos está listo para aceptar conexiones
+2026-12-02 23:01:05.583 CST [7372] FATAL:  la autentificación password falló para el usuario «geossocial_app»
+2026-12-02 23:01:05.583 CST [7372] DETALLE:  No existe el rol «geossocial_app».
+	La conexión coincidió con el archivo «D:/Proyecto-GeoSocial/runtime/postgresql/data/pg_hba.conf» línea 115: «host    all             all             127.0.0.1/32            scram-sha-256»
+2026-12-02 23:01:14.598 CST [16324] FATAL:  la autentificación password falló para el usuario «geossocial_app»
+2026-12-02 23:01:14.598 CST [16324] DETALLE:  No existe el rol «geossocial_app».
+	La conexión coincidió con el archivo «D:/Proyecto-GeoSocial/runtime/postgresql/data/pg_hba.conf» línea 115: «host    all             all             127.0.0.1/32            scram-sha-256»
+2026-12-02 23:01:21.736 CST [17216] FATAL:  la autentificación password falló para el usuario «geossocial_app»
+2026-12-02 23:01:21.736 CST [17216] DETALLE:  No existe el rol «geossocial_app».
+	La conexión coincidió con el archivo «D:/Proyecto-GeoSocial/runtime/postgresql/data/pg_hba.conf» línea 115: «host    all             all             127.0.0.1/32            scram-sha-256»
+2026-12-02 23:01:26.155 CST [19712] FATAL:  la autentificación password falló para el usuario «geossocial_app»
+2026-12-02 23:01:26.155 CST [19712] DETALLE:  No existe el rol «geossocial_app».
+	La conexión coincidió con el archivo «D:/Proyecto-GeoSocial/runtime/postgresql/data/pg_hba.conf» línea 115: «host    all             all             127.0.0.1/32            scram-sha-256»
+2026-12-02 23:02:06.846 CST [10904] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:02:06.846 CST [10904] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:03:14.987 CST [15892] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:03:14.987 CST [15892] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:04:24.291 CST [20068] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:04:24.291 CST [20068] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:05:37.482 CST [20436] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:05:37.482 CST [20436] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:05:43.347 CST [16676] LOG:  empezando checkpoint: time
+2026-12-02 23:05:45.658 CST [16676] LOG:  checkpoint completo: escritos 20 búfers (0.1%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=1.854 s, sync=0.198 s, total=2.313 s; archivos sincronizados=17, más largo=0.016 s, promedio=0.012 s; distancia=72 kB, estimación=72 kB; lsn=0/9AB2FB0, lsn de redo=0/9AB2F20
+2026-12-02 23:08:33.069 CST [20932] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:08:33.069 CST [20932] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:10:43.658 CST [16676] LOG:  empezando checkpoint: time
+2026-12-02 23:10:45.792 CST [16676] LOG:  checkpoint completo: escritos 18 búfers (0.1%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=1.858 s, sync=0.206 s, total=2.135 s; archivos sincronizados=17, más largo=0.013 s, promedio=0.013 s; distancia=64 kB, estimación=71 kB; lsn=0/9AC2F78, lsn de redo=0/9AC2F20
+2026-12-02 23:15:15.174 CST [6560] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:15:15.174 CST [6560] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:17:46.598 CST [3944] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 173
+2026-12-02 23:17:46.598 CST [3944] SENTENCIA:  
+	                SELECT id, nombre, fuente, anio_marco, archivo_original,
+	                       srid_destino, total_ageb, total_manzanas, fecha_carga
+	                FROM public.cartografia_importacion
+	                ORDER BY fecha_carga DESC, id DESC
+	            
+2026-12-02 23:20:43.779 CST [16676] LOG:  empezando checkpoint: time
+2026-12-02 23:20:45.828 CST [16676] LOG:  checkpoint completo: escritos 15 búfers (0.1%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=1.558 s, sync=0.174 s, total=2.050 s; archivos sincronizados=14, más largo=0.016 s, promedio=0.013 s; distancia=49 kB, estimación=69 kB; lsn=0/9ACF548, lsn de redo=0/9ACF4F0
+2026-12-02 23:21:06.305 CST [7308] ERROR:  no existe la relaciÃ³n Â«public.cartografia_importacionÂ» en carÃ¡cter 164
+2026-12-02 23:21:06.305 CST [7308] SENTENCIA:  SELECT
+	    id,
+	    clave,
+	    nombre,
+	    fuente,
+	    anio_marco,
+	    archivo_original,
+	    srid_destino,
+	    total_ageb,
+	    total_manzanas,
+	    fecha_carga
+	FROM public.cartografia_importacion
+	ORDER BY fecha_carga DESC, id DESC;
+2026-12-02 23:23:13.100 CST [7308] ERROR:  permiso denegado al esquema public en carÃ¡cter 28
+2026-12-02 23:23:13.100 CST [7308] SENTENCIA:  CREATE TABLE IF NOT EXISTS public.cartografia_importacion (
+	    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	    clave VARCHAR(80) NOT NULL UNIQUE,
+	    nombre TEXT NOT NULL,
+	    fuente VARCHAR(100) NOT NULL,
+	    anio_marco SMALLINT NOT NULL,
+	    archivo_original TEXT,
+	    srid_destino INTEGER NOT NULL DEFAULT 4326,
+	    total_ageb INTEGER NOT NULL DEFAULT 0,
+	    total_manzanas INTEGER NOT NULL DEFAULT 0,
+	    fecha_carga TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+2026-12-02 23:23:13.105 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:13.105 CST [7308] SENTENCIA:  ALTER TABLE public.unidad_geografica
+	ADD COLUMN IF NOT EXISTS cartografia_importacion_id BIGINT;
+2026-12-02 23:23:13.109 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:13.109 CST [7308] SENTENCIA:  ALTER TABLE public.unidad_geografica
+	ADD CONSTRAINT fk_unidad_geografica_cartografia_importacion
+	FOREIGN KEY (cartografia_importacion_id)
+	REFERENCES public.cartografia_importacion(id)
+	ON DELETE SET NULL;
+2026-12-02 23:23:13.113 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:13.113 CST [7308] SENTENCIA:  CREATE INDEX IF NOT EXISTS idx_unidad_geografica_cartografia_importacion
+	ON public.unidad_geografica(cartografia_importacion_id);
+2026-12-02 23:23:26.769 CST [7308] ERROR:  permiso denegado al esquema public en carÃ¡cter 28
+2026-12-02 23:23:26.769 CST [7308] SENTENCIA:  CREATE TABLE IF NOT EXISTS public.cartografia_importacion (
+	    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	    clave VARCHAR(80) NOT NULL UNIQUE,
+	    nombre TEXT NOT NULL,
+	    fuente VARCHAR(100) NOT NULL,
+	    anio_marco SMALLINT NOT NULL,
+	    archivo_original TEXT,
+	    srid_destino INTEGER NOT NULL DEFAULT 4326,
+	    total_ageb INTEGER NOT NULL DEFAULT 0,
+	    total_manzanas INTEGER NOT NULL DEFAULT 0,
+	    fecha_carga TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+2026-12-02 23:23:26.774 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:26.774 CST [7308] SENTENCIA:  ALTER TABLE public.unidad_geografica
+	ADD COLUMN IF NOT EXISTS cartografia_importacion_id BIGINT;
+2026-12-02 23:23:26.779 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:26.779 CST [7308] SENTENCIA:  ALTER TABLE public.unidad_geografica
+	ADD CONSTRAINT fk_unidad_geografica_cartografia_importacion
+	FOREIGN KEY (cartografia_importacion_id)
+	REFERENCES public.cartografia_importacion(id)
+	ON DELETE SET NULL;
+2026-12-02 23:23:26.784 CST [7308] ERROR:  transacciÃ³n abortada, las Ã³rdenes serÃ¡n ignoradas hasta el fin de bloque de transacciÃ³n
+2026-12-02 23:23:26.784 CST [7308] SENTENCIA:  CREATE INDEX IF NOT EXISTS idx_unidad_geografica_cartografia_importacion
+	ON public.unidad_geografica(cartografia_importacion_id);
+2026-12-02 23:25:00.688 CST [14304] LOG:  se recibió petición de apagado rápido
+2026-12-02 23:25:00.690 CST [16052] ERROR:  cancelando la sentencia debido a una petición del usuario
+2026-12-02 23:25:00.715 CST [14304] LOG:  abortando transacciones activas
+2026-12-02 23:25:00.716 CST [14304] LOG:  proceso ayudante «logical replication launcher» (PID 16052) terminó con código de salida 1
+2026-12-02 23:25:00.719 CST [16676] LOG:  apagando
+2026-12-02 23:25:00.736 CST [16676] LOG:  empezando checkpoint: shutdown immediate
+2026-12-02 23:25:00.797 CST [16676] LOG:  checkpoint completo: escritos 0 búfers (0.0%); 0 archivos WAL añadidos, 0 eliminados, 0 reciclados; write=0.001 s, sync=0.001 s, total=0.079 s; archivos sincronizados=0, más largo=0.000 s, promedio=0.000 s; distancia=0 kB, estimación=62 kB; lsn=0/9ACF5F8, lsn de redo=0/9ACF5F8
+2026-12-02 23:25:00.805 CST [14304] LOG:  el sistema de bases de datos está apagado
+2026-12-02 23:25:19.351 CST [19912] LOG:  iniciando PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35230, 64-bit
+2026-12-02 23:25:19.352 CST [19912] LOG:  escuchando en la dirección IPv4 «127.0.0.1», port 54327
+2026-12-02 23:25:19.452 CST [3036] LOG:  el sistema de bases de datos fue apagado en 2026-12-02 23:25:00 CST
+2026-12-02 23:25:19.488 CST [19912] LOG:  el sistema de bases de datos está listo para aceptar conexiones
+2026-12-02 23:30:19.435 CST [20112] LOG:  empezando checkpoint: time

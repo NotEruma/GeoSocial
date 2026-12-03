@@ -467,5 +467,9 @@ document.addEventListener("DOMContentLoaded", () => {
     void cargarPanorama();
   });
 
+  document.addEventListener("geosocial:datos-actualizados", () => {
+    void cargarPanorama();
+  });
+
   void cargarPanorama();
 });
