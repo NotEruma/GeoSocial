@@ -132,6 +132,36 @@ class PackageContractTests(unittest.TestCase):
         self.assertTrue((ROOT / "tests/windows/Validar-Paquete.ps1").is_file())
         self.assertTrue((ROOT / "tests/windows/Verificar-Instalacion.ps1").is_file())
 
+    def test_same_setup_detects_existing_install_and_offers_two_uninstall_modes(self):
+        setup = self.read("GeoSocial-Setup.iss")
+        self.assertIn(".geosocial-package", setup)
+        self.assertIn("UninstallKeepData", setup)
+        self.assertIn("UninstallDeleteData", setup)
+        self.assertIn("Desinstalar y conservar los datos", setup)
+        self.assertIn("Desinstalar y eliminar todos los datos", setup)
+
+    def test_complete_uninstall_requires_visible_exact_confirmation(self):
+        setup = self.read("GeoSocial-Setup.iss")
+        bootstrap = self.read("scripts/windows/instalador-inno-bootstrap.ps1")
+        uninstaller = self.read("scripts/windows/desinstalar-geosocial.ps1")
+        self.assertIn("escribe DELETE DATA", setup)
+        self.assertIn("DeleteConfirmPage.Values[0] <> 'DELETE DATA'", setup)
+        self.assertIn("-ConfirmDeleteData", bootstrap)
+        self.assertIn("-ConfirmDeleteData", uninstaller)
+
+    def test_uninstaller_has_noninteractive_keep_and_delete_modes(self):
+        uninstaller = self.read("scripts/windows/desinstalar-geosocial.ps1")
+        self.assertIn('ValidateSet("Prompt", "KeepData", "DeleteData")', uninstaller)
+        self.assertIn("-Mode KeepData", self.read("scripts/windows/instalador-inno-bootstrap.ps1"))
+        self.assertIn("-Mode DeleteData", self.read("scripts/windows/instalador-inno-bootstrap.ps1"))
+        self.assertIn("Assert-GeoSocialTaskOwnership", uninstaller)
+
+    def test_uninstall_wizard_uses_uninstall_language(self):
+        setup = self.read("GeoSocial-Setup.iss")
+        self.assertIn("Desinstalar - GeoSocial", setup)
+        self.assertIn("Desinstalando GeoSocial y conservando los datos", setup)
+        self.assertIn("Desinstalando GeoSocial y eliminando todos los datos", setup)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -9,7 +9,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $SourceRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-$ApplicationRoot = Join-Path $env:ProgramFiles "GeoSocial"
+$ProgramFilesRoot = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+$ApplicationRoot = Join-Path $ProgramFilesRoot "GeoSocial"
 $DataRoot = Join-Path $env:PROGRAMDATA "GeoSocial"
 $ScriptsRoot = Join-Path $ApplicationRoot "scripts\windows"
 $PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"

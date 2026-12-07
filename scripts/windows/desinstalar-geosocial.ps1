@@ -1,11 +1,16 @@
 ﻿#requires -RunAsAdministrator
 [CmdletBinding()]
-param()
+param(
+    [ValidateSet("Prompt", "KeepData", "DeleteData")][string]$Mode = "Prompt",
+    [switch]$NonInteractive,
+    [switch]$ConfirmDeleteData
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$ApplicationRoot = Join-Path $env:ProgramFiles "GeoSocial"
+$ProgramFilesRoot = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+$ApplicationRoot = Join-Path $ProgramFilesRoot "GeoSocial"
 $DataRoot = Join-Path $env:PROGRAMDATA "GeoSocial"
 $StartTaskName = "GeoSocial-Iniciar"
 $StopTaskName = "GeoSocial-Detener"
@@ -109,6 +114,19 @@ function Remove-GeoSocialShortcuts {
     }
 }
 
+function Assert-GeoSocialTaskOwnership {
+    param([Parameter(Mandatory=$true)][string]$TaskName, [Parameter(Mandatory=$true)][string]$ExpectedScript)
+    $Task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    if (-not $Task) { return $null }
+    $Actions = @($Task.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments })
+    $Owned = $false
+    foreach ($Action in $Actions) {
+        if ($Action.IndexOf($ExpectedScript, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $Owned = $true; break }
+    }
+    if (-not $Owned) { throw "La tarea '$TaskName' existe, pero no apunta al script de GeoSocial esperado. Se conservó para proteger tareas ajenas." }
+    return $Task
+}
+
 try {
     Assert-Administrator
 
@@ -134,24 +152,31 @@ try {
         throw "The GeoSocial application folder is incomplete. Nothing was removed."
     }
 
-    $Choice = Read-Host "Keep database and settings (K) or DELETE all data (D)?"
-    if ($Choice -notmatch '^(K|KEEP|D|DELETE)$') {
-        throw "Invalid choice. No changes were made."
+    if ($NonInteractive) {
+        if ($Mode -eq "Prompt") { throw "En modo no interactivo debes especificar -Mode KeepData o -Mode DeleteData." }
+        $DeleteData = ($Mode -eq "DeleteData")
+        if ($DeleteData -and -not $ConfirmDeleteData) {
+            throw "La eliminación total requiere la confirmación explícita -ConfirmDeleteData. No se modificaron los datos."
+        }
     }
-
-    $DeleteData = $Choice -match '^(D|DELETE)$'
-    if ($DeleteData) {
-        Write-Host ""
-        Write-Host "WARNING: This permanently deletes all contents of:"
-        Write-Host $DataRoot -ForegroundColor Yellow
-        Write-Host "This includes PostgreSQL, uploads, logs, .env and credential backup."
-        $Confirmation = Read-Host "Type DELETE DATA to confirm"
-        if ($Confirmation -cne "DELETE DATA") {
-            throw "Confirmation did not match. Data was not deleted."
+    else {
+        $Choice = if ($Mode -eq "KeepData") { "K" } elseif ($Mode -eq "DeleteData") { "D" } else { Read-Host "Conservar base de datos y configuración (K) o ELIMINAR todos los datos (D)?" }
+        if ($Choice -notmatch '^(K|KEEP|D|DELETE)$') { throw "Opción no válida. No se realizaron cambios." }
+        $DeleteData = $Choice -match '^(D|DELETE)$'
+        if ($DeleteData) {
+            Write-Host ""
+            Write-Host "ADVERTENCIA: Se eliminará permanentemente todo el contenido de:"
+            Write-Host $DataRoot -ForegroundColor Yellow
+            Write-Host "Incluye PostgreSQL, archivos, registros, configuración y respaldo de credenciales."
+            $Confirmation = Read-Host "Escribe DELETE DATA para confirmar"
+            if ($Confirmation -cne "DELETE DATA") { throw "La frase no coincide. No se eliminaron los datos." }
         }
     }
 
-    $StopTask = Get-ScheduledTask -TaskName $StopTaskName -ErrorAction SilentlyContinue
+    $StartScript = Join-Path $ApplicationRoot "scripts\windows\iniciar-geosocial.ps1"
+    $StopScript = Join-Path $ApplicationRoot "scripts\windows\detener-geosocial.ps1"
+    $StopTask = Assert-GeoSocialTaskOwnership -TaskName $StopTaskName -ExpectedScript $StopScript
+    $StartTask = Assert-GeoSocialTaskOwnership -TaskName $StartTaskName -ExpectedScript $StartScript
     if ($StopTask) {
         $PreviousRunTime = (Get-ScheduledTaskInfo -TaskName $StopTaskName).LastRunTime
         Start-ScheduledTask -TaskName $StopTaskName
@@ -189,7 +214,6 @@ try {
         throw "Port 8000 is still listening. Uninstallation cancelled."
     }
 
-    $StartTask = Get-ScheduledTask -TaskName $StartTaskName -ErrorAction SilentlyContinue
     if ($StartTask) {
         Unregister-ScheduledTask -TaskName $StartTaskName -Confirm:$false
     }
