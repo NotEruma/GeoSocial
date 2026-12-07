@@ -1,93 +1,535 @@
 param(
-    [string]$DestinationRoot = (
-        Join-Path $env:PROGRAMDATA "GeoSocial"
-    )
+    [string]$DestinationRoot = (Join-Path $env:PROGRAMDATA "GeoSocial"),
+
+    [ValidateRange(1024, 65535)]
+    [int]$Port = 54327
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-
 $PgBin = Join-Path $Root "runtime\postgresql\bin"
-$PgData = Join-Path $DestinationRoot "postgresql\data"
+$PgLib = Join-Path $Root "runtime\postgresql\lib"
+$PgShare = Join-Path $Root "runtime\postgresql\share\extension"
+$PgRoot = Join-Path $DestinationRoot "postgresql"
+$PgData = Join-Path $PgRoot "data"
 $SecurityDir = Join-Path $DestinationRoot "seguridad"
+$LogsDir = Join-Path $DestinationRoot "logs"
+$WorkDir = Join-Path $LogsDir "instalacion-db"
+$PgLog = Join-Path $LogsDir "postgresql.log"
+$CredentialFile = Join-Path $SecurityDir "Credenciales-iniciales.txt"
+$EnvFile = Join-Path $DestinationRoot ".env"
+
+$InitDb = Join-Path $PgBin "initdb.exe"
+$PgCtl = Join-Path $PgBin "pg_ctl.exe"
+$Psql = Join-Path $PgBin "psql.exe"
+$Createdb = Join-Path $PgBin "createdb.exe"
+$Python = Join-Path $Root "runtime\Python\python.exe"
+$SqlFile = Join-Path $Root "Database\GeosocialDB.sql"
+$AdminScript = Join-Path $Root "scripts\crear_admin.py"
+$GeneratorScript = Join-Path $PSScriptRoot "generar-credenciales.ps1"
+$SaveCredentialsScript = Join-Path $PSScriptRoot "guardar-credenciales.ps1"
+$CreateConfigScript = Join-Path $PSScriptRoot "crear-configuracion.ps1"
+
+$PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
+$LocalService = "NT AUTHORITY\LOCAL SERVICE"
+$TaskSuffix = [guid]::NewGuid().ToString("N")
+
+$ServerTaskName = "GeoSocial-DB-Host-$TaskSuffix"
+$ServerTaskRegistered = $false
+$ServerStarted = $false
+$InstallationSucceeded = $false
+$Credentials = $null
+$PasswordFile = $null
+
+function Assert-Administrator {
+    $Identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $Principal = [System.Security.Principal.WindowsPrincipal]::new($Identity)
+    $AdminRole = [System.Security.Principal.WindowsBuiltInRole]::Administrator
+
+    if (-not $Principal.IsInRole($AdminRole)) {
+        throw "Ejecuta este script desde PowerShell como administrador (elevado)."
+    }
+}
+
+function Set-LocalServiceDirectoryAccess {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    New-Item -ItemType Directory -Path $Path -Force | Out-Null
+
+    $Icacls = Join-Path $env:WINDIR "System32\icacls.exe"
+    & $Icacls $Path /grant "*S-1-5-19:(OI)(CI)F" /T /C | Out-Null
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudieron asignar permisos a LOCAL SERVICE en: $Path"
+    }
+}
+
+function New-LocalServiceTask {
+    param(
+        [Parameter(Mandatory = $true)][string]$TaskName,
+        [Parameter(Mandatory = $true)][string]$WorkerPath
+    )
+
+    $Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$WorkerPath`""
+    $Action = New-ScheduledTaskAction `
+        -Execute $PowerShellExe `
+        -Argument $Arguments `
+        -WorkingDirectory $Root
+
+    $Principal = New-ScheduledTaskPrincipal `
+        -UserId $LocalService `
+        -LogonType ServiceAccount `
+        -RunLevel Limited
+
+    $Settings = New-ScheduledTaskSettingsSet `
+        -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
+        -StartWhenAvailable `
+        -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries
+
+    Register-ScheduledTask `
+        -TaskName $TaskName `
+        -Action $Action `
+        -Principal $Principal `
+        -Settings $Settings `
+        -Force | Out-Null
+}
+
+function Invoke-LocalServiceOneShot {
+    param(
+        [Parameter(Mandatory = $true)][string]$TaskName,
+        [Parameter(Mandatory = $true)][string]$WorkerPath,
+        [ValidateRange(15, 600)][int]$TimeoutSeconds = 180
+    )
+
+    New-LocalServiceTask -TaskName $TaskName -WorkerPath $WorkerPath
+
+    try {
+        $RunRequestedAt = Get-Date
+        Start-ScheduledTask -TaskName $TaskName
+        $Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+        $TaskState = "Unknown"
+        $TaskHasRun = $false
+
+        do {
+            Start-Sleep -Seconds 1
+            $TaskState = (Get-ScheduledTask -TaskName $TaskName).State
+            $TaskInfo = Get-ScheduledTaskInfo -TaskName $TaskName
+            $TaskHasRun = ($TaskInfo.LastRunTime -ge $RunRequestedAt.AddSeconds(-2))
+        } while ((-not $TaskHasRun -or $TaskState -eq "Running") -and (Get-Date) -lt $Deadline)
+
+        if (-not $TaskHasRun -or $TaskState -eq "Running") {
+            throw "La tarea $TaskName no terminó dentro del tiempo esperado."
+        }
+
+        $TaskInfo = Get-ScheduledTaskInfo -TaskName $TaskName
+        if ($TaskInfo.LastTaskResult -ne 0) {
+            throw "La tarea $TaskName terminó con código $($TaskInfo.LastTaskResult)."
+        }
+    }
+    finally {
+        $CurrentTask = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+        if ($CurrentTask -and $CurrentTask.State -ne "Running") {
+            Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Write-WorkerFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Content
+    )
+
+    [System.IO.File]::WriteAllText(
+        $Path,
+        $Content,
+        [System.Text.UTF8Encoding]::new($false)
+    )
+}
+
+try {
+Write-Host ""
+Write-Host "============================================"
+Write-Host " INICIALIZACION DE BASE DE DATOS GEOSOCIAL"
+Write-Host "============================================"
+Write-Host ""
+
+Assert-Administrator
 
 $RequiredFiles = @(
-    (Join-Path $PgBin "initdb.exe"),
-    (Join-Path $PgBin "pg_ctl.exe"),
-    (Join-Path $PgBin "psql.exe"),
+    $InitDb,
+    $PgCtl,
+    $Psql,
+    $Createdb,
     (Join-Path $PgBin "postgres.exe"),
-    (Join-Path $Root "Database\GeosocialDB.sql"),
-    (Join-Path $Root "scripts\crear_admin.py"),
-    (Join-Path $Root "scripts\windows\generar-credenciales.ps1"),
-    (Join-Path $Root "scripts\windows\guardar-credenciales.ps1"),
-    (Join-Path $Root "scripts\windows\crear-configuracion.ps1")
+    (Join-Path $PgLib "postgis-3.dll"),
+    (Join-Path $PgLib "postgis_topology-3.dll"),
+    (Join-Path $PgShare "fuzzystrmatch.control"),
+    (Join-Path $PgShare "postgis.control"),
+    (Join-Path $PgShare "postgis_tiger_geocoder.control"),
+    (Join-Path $PgShare "postgis_topology.control"),
+    $Python,
+    $SqlFile,
+    $AdminScript,
+    $GeneratorScript,
+    $SaveCredentialsScript,
+    $CreateConfigScript
 )
 
-Write-Host ""
-Write-Host "============================================"
-Write-Host " VALIDACION PREVIA DE INSTALACION GEOSOCIAL"
-Write-Host "============================================"
-Write-Host ""
-Write-Host "=== 1. ARCHIVOS DEL PROYECTO ==="
-
+Write-Host "=== 1. VALIDANDO ARCHIVOS ==="
 foreach ($File in $RequiredFiles) {
-
-    if (!(Test-Path $File -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
         throw "Falta un archivo requerido: $File"
     }
+}
+Write-Host "Archivos de PostgreSQL, PostGIS, Python y GeoSocial: correctos."
 
-    Write-Host "CORRECTO: $File"
+Write-Host ""
+Write-Host "=== 2. VALIDANDO DESTINO ==="
+Write-Host "Destino: $DestinationRoot"
+Write-Host "Puerto PostgreSQL: $Port"
+
+$PortListeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+if ($PortListeners.Count -gt 0) {
+    throw "INSTALACION CANCELADA: el puerto TCP $Port ya está en uso. No se modificó ningún clúster."
+}
+
+if (Test-Path -LiteralPath $PgData) {
+    $ExistingItems = @(Get-ChildItem -LiteralPath $PgData -Force)
+    if ($ExistingItems.Count -gt 0) {
+        throw "INSTALACION CANCELADA: $PgData ya contiene archivos. No se modificó."
+    }
+}
+
+if (Test-Path -LiteralPath $CredentialFile) {
+    throw "INSTALACION CANCELADA: ya existe Credenciales-iniciales.txt. No se sobrescribirá."
+}
+
+if (Test-Path -LiteralPath $EnvFile) {
+    throw "INSTALACION CANCELADA: ya existe .env. No se sobrescribirá."
+}
+
+New-Item -ItemType Directory -Path $DestinationRoot -Force | Out-Null
+New-Item -ItemType Directory -Path $SecurityDir -Force | Out-Null
+New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
+New-Item -ItemType Directory -Path $PgRoot -Force | Out-Null
+New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
+
+Set-LocalServiceDirectoryAccess -Path $PgRoot
+Set-LocalServiceDirectoryAccess -Path $LogsDir
+Set-LocalServiceDirectoryAccess -Path $WorkDir
+
+$env:PATH = "$PgBin;$PgLib;$env:PATH"
+
+Write-Host ""
+Write-Host "=== 3. GENERANDO CREDENCIALES ==="
+
+. $GeneratorScript
+$Credentials = New-GeoSocialCredentials
+
+& $SaveCredentialsScript `
+    -Credentials $Credentials `
+    -DestinationRoot $DestinationRoot
+
+& $CreateConfigScript `
+    -Credentials $Credentials `
+    -DestinationRoot $DestinationRoot
+
+if ($Port -ne 54327) {
+    $EnvContent = [System.IO.File]::ReadAllText($EnvFile)
+    $EnvContent = $EnvContent.Replace("DB_PORT=54327", "DB_PORT=$Port")
+    $EnvContent = $EnvContent.Replace("@127.0.0.1:54327/", "@127.0.0.1:$Port/")
+    [System.IO.File]::WriteAllText(
+        $EnvFile,
+        $EnvContent,
+        [System.Text.UTF8Encoding]::new($false)
+    )
 }
 
 Write-Host ""
-Write-Host "=== 2. DIRECTORIOS DE DESTINO ==="
+Write-Host "=== 4. INICIALIZANDO POSTGRESQL COMO LOCAL SERVICE ==="
 
-Write-Host "Destino: $DestinationRoot"
-Write-Host "Datos PostgreSQL: $PgData"
+$PasswordFile = Join-Path $WorkDir "postgres-init-password.tmp"
+$InitWorker = Join-Path $WorkDir "initdb-localservice.ps1"
+$InitWorkerLog = Join-Path $WorkDir "initdb-localservice.log"
+$InitTaskName = "GeoSocial-InitDB-$TaskSuffix"
 
-if (Test-Path $PgData) {
+[System.IO.File]::WriteAllText(
+    $PasswordFile,
+    $Credentials.PostgresPassword + "`r`n",
+    [System.Text.Encoding]::ASCII
+)
 
-    $ExistingItems = @(
-        Get-ChildItem -LiteralPath $PgData -Force
-    )
+$InitWorkerContent = @"
+`$ErrorActionPreference = 'Stop'
+`$env:TEMP = '$WorkDir'
+`$env:TMP = '$WorkDir'
+`$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
+& '$InitDb' -D '$PgData' -U postgres "--pwfile=$PasswordFile" --auth-local=scram-sha-256 --auth-host=scram-sha-256 --encoding=UTF8 --locale=C *>&1 | Out-File -FilePath '$InitWorkerLog' -Append -Encoding utf8
+`$ExitCode = `$LASTEXITCODE
+exit `$ExitCode
+"@
 
-    if ($ExistingItems.Count -gt 0) {
-        throw (
-            "INSTALACION CANCELADA: el directorio de PostgreSQL " +
-            "ya contiene archivos. No se modificará."
-        )
+Write-WorkerFile -Path $InitWorker -Content $InitWorkerContent
+
+try {
+    Invoke-LocalServiceOneShot `
+        -TaskName $InitTaskName `
+        -WorkerPath $InitWorker `
+        -TimeoutSeconds 240
+}
+catch {
+    if (Test-Path $InitWorkerLog) {
+        Write-Host ""
+        Write-Host "Registro de initdb:"
+        Get-Content $InitWorkerLog -Tail 40 | Write-Host
+    }
+    throw
+}
+finally {
+    Remove-Item $PasswordFile -Force -ErrorAction SilentlyContinue
+}
+
+if (-not (Test-Path (Join-Path $PgData "PG_VERSION"))) {
+    throw "initdb terminó sin crear PG_VERSION. Revisa $InitWorkerLog"
+}
+
+$ClusterVersion = (Get-Content (Join-Path $PgData "PG_VERSION") -Raw).Trim()
+if ($ClusterVersion -ne "17") {
+    throw "Versión de clúster inesperada: $ClusterVersion. Se esperaba PostgreSQL 17."
+}
+Write-Host "Clúster PostgreSQL 17 inicializado correctamente."
+
+Write-Host ""
+Write-Host "=== 5. ARRANCANDO POSTGRESQL COMO LOCAL SERVICE ==="
+
+$ServerWorker = Join-Path $WorkDir "iniciar-postgresql-localservice.ps1"
+$ServerWorkerLog = Join-Path $WorkDir "iniciar-postgresql-localservice.log"
+
+$ServerWorkerContent = @"
+`$ErrorActionPreference = 'Stop'
+`$env:TEMP = '$WorkDir'
+`$env:TMP = '$WorkDir'
+`$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
+& '$PgCtl' -D '$PgData' -l '$PgLog' -o '-p $Port -h 127.0.0.1' -w start *>&1 | Out-File -FilePath '$ServerWorkerLog' -Append -Encoding utf8
+`$ExitCode = `$LASTEXITCODE
+exit `$ExitCode
+"@
+
+Write-WorkerFile -Path $ServerWorker -Content $ServerWorkerContent
+New-LocalServiceTask -TaskName $ServerTaskName -WorkerPath $ServerWorker
+$ServerTaskRegistered = $true
+Start-ScheduledTask -TaskName $ServerTaskName
+
+$env:PGPASSWORD = $Credentials.PostgresPassword
+$ServerReady = $false
+
+try {
+    for ($Attempt = 0; $Attempt -lt 90; $Attempt++) {
+        & $Psql -X -h 127.0.0.1 -p $Port -U postgres -d postgres -w -tAc "SELECT 1;" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $ServerReady = $true
+            break
+        }
+        Start-Sleep -Seconds 1
+    }
+}
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+}
+
+if (-not $ServerReady) {
+    if (Test-Path $ServerWorkerLog) {
+        Write-Host ""
+        Write-Host "Registro de la tarea de arranque:"
+        Get-Content $ServerWorkerLog -Tail 40 | Write-Host
+    }
+    if (Test-Path $PgLog) {
+        Write-Host ""
+        Write-Host "Registro de PostgreSQL:"
+        Get-Content $PgLog -Tail 40 | Write-Host
+    }
+    throw "PostgreSQL no aceptó conexiones en 127.0.0.1:$Port."
+}
+
+$ServerStarted = $true
+Write-Host "PostgreSQL está listo en 127.0.0.1:$Port."
+
+Write-Host ""
+Write-Host "=== 6. CREANDO ROL DE APLICACION ==="
+$env:PGPASSWORD = $Credentials.PostgresPassword
+
+try {
+    $RoleSql = "CREATE ROLE geosocial_app WITH LOGIN PASSWORD '$($Credentials.DatabasePassword)';"
+    $RoleSql | & $Psql -X -h 127.0.0.1 -p $Port -U postgres -d postgres -w -v ON_ERROR_STOP=1
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudo crear el rol geosocial_app."
     }
 
-    Write-Host "AVISO: el directorio existe, pero está vacío."
+    Write-Host "Rol geosocial_app creado."
+
+    Write-Host ""
+    Write-Host "=== 7. CREANDO BASE DE DATOS (PROPIETARIO: GEOSOCIAL_APP) ==="
+    & $Createdb -h 127.0.0.1 -p $Port -U postgres -w -O geosocial_app geosocial
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudo crear la base de datos geosocial."
+    }
+
+    Write-Host "Base de datos geosocial creada."
+
+    Write-Host ""
+    Write-Host "=== 8. EJECUTANDO GEOSOCIALDB.SQL ==="
+    & $Psql -X -h 127.0.0.1 -p $Port -U postgres -d geosocial -w -v ON_ERROR_STOP=1 -f $SqlFile
+    if ($LASTEXITCODE -ne 0) {
+        throw "Falló la ejecución de Database\GeosocialDB.sql."
+    }
+
+    Write-Host "GeosocialDB.sql ejecutado correctamente."
 }
-else {
-    Write-Host "CORRECTO: no existe un clúster previo en el destino."
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
 
 Write-Host ""
-Write-Host "=== 3. ARCHIVO DE CREDENCIALES ==="
+Write-Host "=== 9. VERIFICANDO ACCESO DE GEOSOCIAL_APP ==="
+$env:PGPASSWORD = $Credentials.DatabasePassword
 
-$CredentialFile = Join-Path `
-    $SecurityDir `
-    "Credenciales-iniciales.txt"
+try {
+    $TableCount = (& $Psql -X -h 127.0.0.1 -p $Port -U geosocial_app -d geosocial -w -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';").Trim()
+    if ($LASTEXITCODE -ne 0 -or [int]$TableCount -lt 1) {
+        throw "geosocial_app no pudo consultar las tablas de la base de datos."
+    }
 
-if (Test-Path $CredentialFile -PathType Leaf) {
-    throw (
-        "INSTALACION CANCELADA: ya existe un archivo de " +
-        "credenciales. No se sobrescribirá."
-    )
+    $PostgisVersion = & $Psql -X -h 127.0.0.1 -p $Port -U geosocial_app -d geosocial -w -tAc "SELECT PostGIS_Full_Version();"
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($PostgisVersion -join ""))) {
+        throw "No se pudo verificar PostGIS desde geosocial_app."
+    }
+
+    Write-Host "Tablas públicas visibles: $TableCount"
+    Write-Host "PostGIS responde correctamente desde geosocial_app."
+}
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
 
-Write-Host "CORRECTO: no existe un respaldo de credenciales previo."
+Write-Host ""
+Write-Host "=== 10. CREANDO ADMINISTRADOR INICIAL ==="
+
+$env:GEOSOCIAL_ENV_FILE = $EnvFile
+$env:DATABASE_URL = "postgresql://geosocial_app:$($Credentials.DatabasePassword)@127.0.0.1:$Port/geosocial"
+$env:GEOSOCIAL_ADMIN_INITIAL_PASSWORD = $Credentials.AdminPassword
+
+try {
+    Push-Location $Root
+    try {
+        & $Python $AdminScript
+        if ($LASTEXITCODE -ne 0) {
+            throw "Falló la creación del administrador inicial."
+        }
+    }
+    finally {
+        Pop-Location
+    }
+}
+finally {
+    Remove-Item Env:GEOSOCIAL_ENV_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:GEOSOCIAL_ADMIN_INITIAL_PASSWORD -ErrorAction SilentlyContinue
+}
+
+$env:PGPASSWORD = $Credentials.PostgresPassword
+try {
+    $AdminCount = (& $Psql -X -h 127.0.0.1 -p $Port -U postgres -d geosocial -w -tAc "SELECT count(*) FROM public.usuario WHERE lower(nombre) = 'geosocial' AND debe_cambiar_password IS TRUE;").Trim()
+    if ($LASTEXITCODE -ne 0 -or [int]$AdminCount -ne 1) {
+        throw "No se pudo verificar el administrador inicial Geosocial."
+    }
+}
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+}
+
+$InstallationSucceeded = $true
 Write-Host ""
 Write-Host "============================================"
-Write-Host " VALIDACION SUPERADA"
+Write-Host " BASE DE DATOS GEOSOCIAL INICIALIZADA"
 Write-Host "============================================"
-Write-Host ""
-Write-Host "No se inicializó PostgreSQL."
-Write-Host "No se modificaron bases de datos."
-Write-Host "No se generaron credenciales."
-Write-Host ""
-Write-Host "El destino está preparado para continuar."
+Write-Host "PostgreSQL: 17"
+Write-Host "Puerto: $Port"
+Write-Host "Base de datos: geosocial"
+Write-Host "Tablas públicas: $TableCount"
+Write-Host "Administrador inicial: Geosocial"
+Write-Host "Debe cambiar su contraseña al iniciar sesión."
+Write-Host "Credenciales guardadas en: $CredentialFile"
+Write-Host "Configuración guardada en: $EnvFile"
+
+}
+
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:GEOSOCIAL_ENV_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:GEOSOCIAL_ADMIN_INITIAL_PASSWORD -ErrorAction SilentlyContinue
+
+    if ($ServerTaskRegistered) {
+        $StopWorker = Join-Path $WorkDir "detener-postgresql-localservice.ps1"
+        $StopWorkerLog = Join-Path $WorkDir "detener-postgresql-localservice.log"
+        $StopTaskName = "GeoSocial-StopDB-$TaskSuffix"
+
+        $StopWorkerContent = @"
+`$ErrorActionPreference = 'Stop'
+`$env:TEMP = '$WorkDir'
+`$env:TMP = '$WorkDir'
+`$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
+& '$PgCtl' -D '$PgData' -m fast -w stop *>&1 | Out-File -FilePath '$StopWorkerLog' -Append -Encoding utf8
+`$ExitCode = `$LASTEXITCODE
+exit `$ExitCode
+"@
+
+        Write-WorkerFile -Path $StopWorker -Content $StopWorkerContent
+
+        try {
+            $PgStatus = & $PgCtl -D $PgData status 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                Invoke-LocalServiceOneShot `
+                    -TaskName $StopTaskName `
+                    -WorkerPath $StopWorker `
+                    -TimeoutSeconds 90
+            }
+
+            $Deadline = (Get-Date).AddSeconds(30)
+            do {
+                Start-Sleep -Seconds 1
+                $ServerTask = Get-ScheduledTask -TaskName $ServerTaskName -ErrorAction SilentlyContinue
+                if ($ServerTask) {
+                    $ServerTaskState = $ServerTask.State
+                }
+                else {
+                    $ServerTaskState = "Missing"
+                }
+            } while ($ServerTaskState -eq "Running" -and (Get-Date) -lt $Deadline)
+
+            if ($ServerTaskState -ne "Running") {
+                Unregister-ScheduledTask -TaskName $ServerTaskName -Confirm:$false -ErrorAction SilentlyContinue
+                Write-Host "PostgreSQL quedó detenido; tarea temporal retirada."
+            }
+            else {
+                Write-Warning "PostgreSQL podría seguir activo. Se conservó la tarea temporal $ServerTaskName para no interrumpirlo de forma insegura."
+            }
+        }
+        catch {
+            Write-Warning "No se pudo completar la detención automática de PostgreSQL: $($_.Exception.Message)"
+            Write-Warning "Revisa los registros en $WorkDir y $PgLog"
+        }
+    }
+
+    if ($PasswordFile -and (Test-Path $PasswordFile)) {
+        Remove-Item $PasswordFile -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if (-not $InstallationSucceeded) {
+    throw "La inicialización de GeoSocial no terminó correctamente. Conserva los registros y no vuelvas a ejecutar el script sin revisar el estado del destino."
+}
