@@ -23,12 +23,52 @@ function Assert-Administrator {
     }
 }
 
+function Stop-GeoSocialTrayControllers {
+    $TrayScript = Join-Path $ApplicationRoot "scripts\windows\geosocial-bandeja.ps1"
+    if (-not (Test-Path -LiteralPath $TrayScript -PathType Leaf)) {
+        return
+    }
+
+    # Solo se detienen procesos de PowerShell cuya línea de comandos apunta
+    # exactamente al controlador de bandeja de esta instalación.
+    $TrayProcesses = @(
+        Get-CimInstance -ClassName Win32_Process -ErrorAction Stop |
+            Where-Object {
+                $_.Name -in @("powershell.exe", "pwsh.exe") -and
+                $_.CommandLine -and
+                $_.CommandLine.IndexOf(
+                    $TrayScript,
+                    [System.StringComparison]::OrdinalIgnoreCase
+                ) -ge 0
+            }
+    )
+
+    foreach ($TrayProcess in $TrayProcesses) {
+        Stop-Process -Id ([int]$TrayProcess.ProcessId) -Force -ErrorAction Stop
+    }
+
+    foreach ($TrayProcess in $TrayProcesses) {
+        $Deadline = (Get-Date).AddSeconds(10)
+        do {
+            Start-Sleep -Milliseconds 200
+            $StillRunning = Get-Process -Id ([int]$TrayProcess.ProcessId) -ErrorAction SilentlyContinue
+        } while ($StillRunning -and (Get-Date) -lt $Deadline)
+
+        if ($StillRunning) {
+            throw "The GeoSocial tray controller (PID $($TrayProcess.ProcessId)) could not be stopped. Application files were preserved."
+        }
+    }
+}
+
 function Remove-GeoSocialShortcuts {
     $CommonPrograms = [Environment]::GetFolderPath("CommonPrograms")
     $CommonDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
     $Menu = Join-Path $CommonPrograms "GeoSocial"
+    $CommonStartup = [Environment]::GetFolderPath("CommonStartup")
+    $TrayShortcutPath = Join-Path $CommonStartup "GeoSocial Bandeja.lnk"
 
     $ShortcutPaths = @(
+        $TrayShortcutPath,
         (Join-Path $Menu "Iniciar GeoSocial.lnk"),
         (Join-Path $Menu "Detener GeoSocial.lnk"),
         (Join-Path $CommonDesktop "Iniciar GeoSocial.lnk"),
@@ -43,18 +83,15 @@ function Remove-GeoSocialShortcuts {
             continue
         }
 
-        $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') {
-            '\GeoSocial-Iniciar'
+        $Shortcut = $Shell.CreateShortcut($ShortcutPath)
+        if ($ShortcutPath -ieq $TrayShortcutPath) {
+            $ExpectedTrayScript = Join-Path $ApplicationRoot "scripts\windows\geosocial-bandeja.ps1"
+            $IsManagedShortcut = ($Shortcut.TargetPath -like '*\powershell.exe' -and $Shortcut.Arguments -like "*`"$ExpectedTrayScript`"*")
         }
         else {
-            '\GeoSocial-Detener'
+            $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') { '\GeoSocial-Iniciar' } else { '\GeoSocial-Detener' }
+            $IsManagedShortcut = ($Shortcut.TargetPath -ieq $TaskSchedulerExe -and $Shortcut.Arguments -like "*/TN *$ExpectedTask*")
         }
-
-        $Shortcut = $Shell.CreateShortcut($ShortcutPath)
-        $IsManagedShortcut = (
-            $Shortcut.TargetPath -ieq $TaskSchedulerExe -and
-            $Shortcut.Arguments -like "*/TN *$ExpectedTask*"
-        )
 
         if ($IsManagedShortcut) {
             Remove-Item -LiteralPath $ShortcutPath -Force
@@ -160,6 +197,7 @@ try {
         Unregister-ScheduledTask -TaskName $StopTaskName -Confirm:$false
     }
 
+    Stop-GeoSocialTrayControllers
     Remove-GeoSocialShortcuts
 
     if (Test-Path -LiteralPath $FirewallMarker -PathType Leaf) {

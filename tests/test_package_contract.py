@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +22,7 @@ class PackageContractTests(unittest.TestCase):
             "scripts/windows/generar-credenciales.ps1",
             "scripts/windows/guardar-credenciales.ps1",
             "scripts/windows/crear-configuracion.ps1",
+            "scripts/windows/geosocial-bandeja.ps1",
         ]
         for relative in required:
             with self.subTest(path=relative):
@@ -70,6 +71,21 @@ class PackageContractTests(unittest.TestCase):
     def test_shortcuts_are_not_overwritten(self):
         text = self.read("scripts/windows/instalar-geosocial.ps1")
         self.assertIn("No se sobrescribirá", text)
+
+    def test_initial_admin_password_is_fixed_and_temporary(self):
+        generator = self.read("scripts/windows/generar-credenciales.ps1")
+        saver = self.read("scripts/windows/guardar-credenciales.ps1")
+        creator = self.read("scripts/crear_admin.py")
+        self.assertIn('AdminPassword    = "Geosocial2026"', generator)
+        self.assertIn("Contrasena inicial: Geosocial2026", saver)
+        self.assertIn("debe_cambiar_password=True", creator)
+
+    def test_tray_controller_is_installed_and_removed(self):
+        installer = self.read("scripts/windows/instalar-geosocial.ps1")
+        uninstaller = self.read("scripts/windows/desinstalar-geosocial.ps1")
+        self.assertIn("geosocial-bandeja.ps1", installer)
+        self.assertIn("CommonStartup", installer)
+        self.assertIn("GeoSocial Bandeja.lnk", uninstaller)
 
     def test_firewall_rule_is_removed_only_if_installer_created_it(self):
         installer = self.read("scripts/windows/instalar-geosocial.ps1")

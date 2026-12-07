@@ -1,7 +1,8 @@
 ﻿#requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [switch]$SkipFirewallPrompt
+    [switch]$SkipFirewallPrompt,
+    [switch]$NonInteractive
 )
 
 Set-StrictMode -Version Latest
@@ -57,6 +58,7 @@ function Assert-RequiredSourceFiles {
         (Join-Path $SourceRoot "scripts\windows\inicializar-base-datos.ps1"),
         (Join-Path $SourceRoot "scripts\windows\generar-credenciales.ps1"),
         (Join-Path $SourceRoot "scripts\windows\guardar-credenciales.ps1"),
+        (Join-Path $SourceRoot "scripts\windows\geosocial-bandeja.ps1"),
         (Join-Path $SourceRoot "scripts\windows\crear-configuracion.ps1")
     )
 
@@ -224,9 +226,14 @@ try {
         }
     }
 
-    $Confirmation = Read-Host "¿Confirmas instalar GeoSocial en estas rutas? (S/N)"
-    if ($Confirmation -notmatch '^(S|SI|Y|YES)$') {
-        throw "Instalación cancelada por el usuario. No se realizaron cambios."
+    if (-not $NonInteractive) {
+        $Confirmation = Read-Host "¿Confirmas instalar GeoSocial en estas rutas? (S/N)"
+        if ($Confirmation -notmatch '^(S|SI|Y|YES)$') {
+            throw "Instalación cancelada por el usuario. No se realizaron cambios."
+        }
+    }
+    else {
+        Write-Host "Confirmación gestionada por el asistente de instalación de GeoSocial."
     }
 
     Write-Host ""
@@ -320,6 +327,7 @@ try {
 
     $CommonPrograms = [Environment]::GetFolderPath("CommonPrograms")
     $CommonDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
+    $CommonStartup = [Environment]::GetFolderPath("CommonStartup")
     $GeoSocialMenu = Join-Path $CommonPrograms "GeoSocial"
 
     if (-not (Test-Path -LiteralPath $GeoSocialMenu -PathType Container)) {
@@ -346,6 +354,21 @@ try {
         -ShortcutPath (Join-Path $CommonDesktop "Detener GeoSocial.lnk") `
         -TaskName $StopTaskName `
         -Description "Detiene GeoSocial y PostgreSQL de forma controlada."
+
+    $TrayShortcutPath = Join-Path $CommonStartup "GeoSocial Bandeja.lnk"
+    if (Test-Path -LiteralPath $TrayShortcutPath) {
+        throw "Ya existe un acceso directo de bandeja en '$TrayShortcutPath'. No se sobrescribirá."
+    }
+    $TrayShell = New-Object -ComObject WScript.Shell
+    $TrayShortcut = $TrayShell.CreateShortcut($TrayShortcutPath)
+    $TrayShortcut.TargetPath = $PowerShellExe
+    $TrayScript = Join-Path $ScriptsRoot "geosocial-bandeja.ps1"
+    $TrayShortcut.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$TrayScript`""
+    $TrayShortcut.WorkingDirectory = $ApplicationRoot
+    $TrayShortcut.Description = "Control de GeoSocial desde la bandeja del sistema."
+    $TrayShortcut.IconLocation = "$env:SystemRoot\System32\shell32.dll, 44"
+    $TrayShortcut.Save()
+    $CreatedShortcuts.Add($TrayShortcutPath)
 
     Write-Host ""
     Write-Host "=== 7. CONFIGURACION DEL FIREWALL ==="
