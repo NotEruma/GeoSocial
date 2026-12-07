@@ -22,10 +22,18 @@ $StartScript = Join-Path $ScriptsRoot "iniciar-geosocial.ps1"
 $StopScript = Join-Path $ScriptsRoot "detener-geosocial.ps1"
 $DbInitializer = Join-Path $ScriptsRoot "inicializar-base-datos.ps1"
 $FirewallRuleName = "GeoSocial-API-TCP-8000"
+$InstallStateFile = Join-Path $DataRoot ".geosocial-install-state.json"
+$ApplicationMarker = Join-Path $ApplicationRoot ".geosocial-package"
 
 $TaskSddl = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)"
 $CreatedTasks = [System.Collections.Generic.List[string]]::new()
+$CreatedShortcuts = [System.Collections.Generic.List[string]]::new()
+$CreatedFirewallRule = $false
+$CreatedMenuDirectory = $false
 $InstallCompleted = $false
+$ApplicationCreatedThisRun = $false
+$DatabaseInitializationStarted = $false
+$DatabaseReady = $false
 
 function Assert-Administrator {
     $Identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
@@ -58,17 +66,63 @@ function Assert-RequiredSourceFiles {
     }
 }
 
-function Assert-SafeDestination {
-    param(
-        [Parameter(Mandatory = $true)][string]$Path,
-        [Parameter(Mandatory = $true)][string]$Description
-    )
+function Test-DirectoryHasItems {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+    return (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop).Count -gt 0)
+}
 
-    if (Test-Path -LiteralPath $Path) {
-        $Items = @(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop)
-        if ($Items.Count -gt 0) {
-            throw "$Description ya existe y contiene archivos: $Path`nNo se modificó ni eliminó su contenido. Para proteger instalaciones y datos previos, la instalación se cancela."
+function Read-InstallState {
+    if (-not (Test-Path -LiteralPath $InstallStateFile -PathType Leaf)) { return $null }
+    try {
+        return (Get-Content -LiteralPath $InstallStateFile -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop)
+    }
+    catch {
+        throw "El marcador de instalación existe, pero está dañado: $InstallStateFile. No se modificaron los datos."
+    }
+}
+
+function Write-InstallState {
+    param([Parameter(Mandatory = $true)][string]$Stage)
+    $State = [ordered]@{
+        Product = "GeoSocial"
+        SchemaVersion = 1
+        Stage = $Stage
+        UpdatedAt = (Get-Date).ToString("o")
+        ApplicationRoot = $ApplicationRoot
+        DataRoot = $DataRoot
+        PostgreSqlPort = 54327
+    }
+    $Json = $State | ConvertTo-Json -Depth 4
+    [System.IO.File]::WriteAllText($InstallStateFile, $Json, [System.Text.UTF8Encoding]::new($false))
+}
+
+function Assert-SafeDestinations {
+    $AppHasItems = Test-DirectoryHasItems -Path $ApplicationRoot
+    if ($AppHasItems -and -not (Test-Path -LiteralPath $ApplicationMarker -PathType Leaf)) {
+        throw "La carpeta de aplicación ya existe y no contiene el marcador de GeoSocial: $ApplicationRoot. No se sobrescribió."
+    }
+
+    $DataHasItems = Test-DirectoryHasItems -Path $DataRoot
+    if ($DataHasItems) {
+        $State = Read-InstallState
+        if (-not $State -or $State.Product -ne "GeoSocial" -or $State.SchemaVersion -ne 1) {
+            throw "La carpeta de datos ya contiene archivos, pero no tiene un estado de instalación reconocido: $DataRoot. No se modificó nada. Revisa el contenido antes de intentar recuperar."
         }
+        if ($State.Stage -ne "DatabaseReady") {
+            throw "La instalación anterior quedó en la etapa '$($State.Stage)'. Se conservaron los datos y las credenciales. No es seguro repetir automáticamente la inicialización. Revisa los registros en '$DataRoot\logs\instalacion-db' y recupera el clúster antes de volver a ejecutar."
+        }
+        foreach ($Required in @(
+            (Join-Path $DataRoot "postgresql\data\PG_VERSION"),
+            (Join-Path $DataRoot ".env"),
+            (Join-Path $DataRoot "seguridad\Credenciales-iniciales.txt")
+        )) {
+            if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
+                throw "El estado indica que la base de datos está lista, pero falta un archivo esencial: $Required. No se modificaron los datos."
+            }
+        }
+        $script:DatabaseReady = $true
+        Write-Host "Se detectó una instalación de base de datos completada. Se conservarán credenciales y clúster; se reanudarán las etapas restantes."
     }
 }
 
@@ -122,6 +176,7 @@ function New-GeoSocialShortcut {
     $Shortcut.Description = $Description
     $Shortcut.IconLocation = "$env:SystemRoot\System32\shell32.dll, 44"
     $Shortcut.Save()
+    $CreatedShortcuts.Add($ShortcutPath)
 }
 
 try {
@@ -139,8 +194,13 @@ try {
     Write-Host "FastAPI:      0.0.0.0:8000"
     Write-Host ""
 
-    Assert-SafeDestination -Path $ApplicationRoot -Description "La carpeta de aplicación"
-    Assert-SafeDestination -Path $DataRoot -Description "La carpeta de datos"
+    Assert-SafeDestinations
+
+    foreach ($TaskName in @($StartTaskName, $StopTaskName)) {
+        if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+            throw "Ya existe una tarea programada llamada '$TaskName'. No se sobrescribió; revisa si pertenece a una instalación anterior de GeoSocial."
+        }
+    }
 
     $Confirmation = Read-Host "¿Confirmas instalar GeoSocial en estas rutas? (S/N)"
     if ($Confirmation -notmatch '^(S|SI|Y|YES)$') {
@@ -150,7 +210,10 @@ try {
     Write-Host ""
     Write-Host "=== 1. COPIANDO APLICACION ==="
 
-    New-Item -ItemType Directory -Path $ApplicationRoot -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $ApplicationRoot -PathType Container)) {
+        New-Item -ItemType Directory -Path $ApplicationRoot -Force | Out-Null
+        $ApplicationCreatedThisRun = $true
+    }
 
     & $Robocopy $SourceRoot $ApplicationRoot /E /COPY:DAT /DCOPY:DAT /R:2 /W:2 `
         /XD ".git" ".venv" "__pycache__" ".pytest_cache" ".mypy_cache" `
@@ -166,6 +229,7 @@ try {
             throw "No se encontró el archivo copiado: $Required"
         }
     }
+    [System.IO.File]::WriteAllText($ApplicationMarker, "GeoSocial package managed by installer`r`n", [System.Text.UTF8Encoding]::new($false))
 
     Write-Host ""
     Write-Host "=== 2. PREPARANDO PERMISOS DE LA APLICACION ==="
@@ -177,9 +241,19 @@ try {
 
     Write-Host ""
     Write-Host "=== 3. INICIALIZANDO DATOS Y BASE DE DATOS ==="
-    Write-Host "Este paso puede tardar varios minutos."
-
-    & $DbInitializer -DestinationRoot $DataRoot -Port 54327
+    if (-not $DatabaseReady) {
+        Write-Host "Este paso puede tardar varios minutos."
+        New-Item -ItemType Directory -Path $DataRoot -Force | Out-Null
+        Write-InstallState -Stage "InitializingDatabase"
+        $DatabaseInitializationStarted = $true
+        & $DbInitializer -DestinationRoot $DataRoot -Port 54327
+        $DatabaseInitializationStarted = $false
+        Write-InstallState -Stage "DatabaseReady"
+        $DatabaseReady = $true
+    }
+    else {
+        Write-Host "Se omite la inicialización para proteger la base de datos y las credenciales existentes."
+    }
 
     $PgVersionFile = Join-Path $DataRoot "postgresql\data\PG_VERSION"
     $EnvFile = Join-Path $DataRoot ".env"
@@ -226,7 +300,10 @@ try {
     $CommonDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
     $GeoSocialMenu = Join-Path $CommonPrograms "GeoSocial"
 
-    New-Item -ItemType Directory -Path $GeoSocialMenu -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $GeoSocialMenu -PathType Container)) {
+        New-Item -ItemType Directory -Path $GeoSocialMenu -Force | Out-Null
+        $CreatedMenuDirectory = $true
+    }
 
     New-GeoSocialShortcut `
         -ShortcutPath (Join-Path $GeoSocialMenu "Iniciar GeoSocial.lnk") `
@@ -266,6 +343,7 @@ try {
                     -LocalPort 8000 `
                     -Profile Private `
                     -Enabled True | Out-Null
+                $CreatedFirewallRule = $true
             }
             Write-Host "Regla de firewall habilitada únicamente para el perfil Privado."
         }
@@ -303,8 +381,38 @@ catch {
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
     }
 
-    Write-Host "No se eliminaron automáticamente archivos ni bases de datos."
-    Write-Host "Conserva los registros para diagnosticar cualquier fallo."
+    foreach ($ShortcutPath in $CreatedShortcuts) {
+        Remove-Item -LiteralPath $ShortcutPath -Force -ErrorAction SilentlyContinue
+    }
+
+    if ($CreatedMenuDirectory -and (Test-Path -LiteralPath $GeoSocialMenu -PathType Container)) {
+        $MenuItems = @(Get-ChildItem -LiteralPath $GeoSocialMenu -Force -ErrorAction SilentlyContinue)
+        if ($MenuItems.Count -eq 0) {
+            Remove-Item -LiteralPath $GeoSocialMenu -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    if ($CreatedFirewallRule) {
+        Remove-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
+    }
+
+    if ($ApplicationCreatedThisRun -and -not $DatabaseInitializationStarted -and -not $DatabaseReady) {
+        try {
+            Remove-Item -LiteralPath $ApplicationRoot -Recurse -Force -ErrorAction Stop
+            Write-Host "Se retiró únicamente la carpeta de aplicación creada por este intento; no se tocaron datos ni credenciales."
+        }
+        catch {
+            Write-Warning "No se pudo retirar la carpeta de aplicación parcial: $ApplicationRoot"
+        }
+    }
+
+    if ($DatabaseInitializationStarted) {
+        Write-Warning "La inicialización de la base de datos comenzó y no se confirmó como completa. Se conservaron íntegramente datos y credenciales. No vuelvas a ejecutar el instalador hasta revisar los registros y recuperar el clúster."
+    }
+    elseif ($DatabaseReady) {
+        Write-Host "La base de datos y las credenciales están marcadas como completas. Puedes volver a ejecutar el instalador para reanudar las etapas restantes."
+    }
+    Write-Host "No se eliminaron automáticamente archivos ni bases de datos. Conserva los registros para diagnosticar cualquier fallo."
     throw
 }
 finally {
