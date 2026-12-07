@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import os
 import getpass
 from dotenv import load_dotenv
 
@@ -10,7 +11,6 @@ load_dotenv(ROOT / ".env")
 
 from app.services.usuarios import UsuarioService
 from app.core.permissions import Rol
-
 
 def main():
     nombre = "Geosocial"
@@ -23,18 +23,24 @@ def main():
         print("No se realizaron cambios.")
         return
 
-    password = getpass.getpass(
-        "Define la contraseña inicial del administrador: "
+    password = os.environ.pop(
+        "GEOSOCIAL_ADMIN_INITIAL_PASSWORD",
+        None
     )
-    confirmar = getpass.getpass(
-        "Confirma la contraseña: "
-    )
+
+    if password is None:
+        password = getpass.getpass(
+            "Define la contraseña inicial del administrador: "
+        )
+        confirmar = getpass.getpass(
+            "Confirma la contraseña: "
+        )
+
+        if password != confirmar:
+            raise ValueError("Las contraseñas no coinciden.")
 
     if not password:
         raise ValueError("La contraseña no puede estar vacía.")
-
-    if password != confirmar:
-        raise ValueError("Las contraseñas no coinciden.")
 
     usuario = UsuarioService.crear(
         nombre=nombre,
@@ -49,7 +55,6 @@ def main():
     print("Correo: Sin correo registrado")
     print("Rol:", usuario["rol"])
     print("Debe cambiar su contraseña al iniciar sesión.")
-
 
 if __name__ == "__main__":
     main()
