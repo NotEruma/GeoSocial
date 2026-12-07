@@ -1,4 +1,4 @@
-# Inicia GeoSocial mediante la tarea de servicio y abre el navegador en la sesión del usuario.
+﻿# Inicia GeoSocial mediante la tarea de servicio y abre el navegador en la sesión del usuario.
 # Este script se ejecuta desde el acceso directo interactivo, no desde LOCAL SERVICE.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -13,8 +13,38 @@ function Write-StartLog([string]$Message) {
     Add-Content -LiteralPath $LogFile -Value ("{0} {1}" -f (Get-Date -Format o), $Message) -Encoding UTF8
 }
 
+function Ensure-TrayController {
+    $TrayScript = Join-Path $PSScriptRoot 'geosocial-bandeja.ps1'
+    $PowerShellExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+
+    if (-not (Test-Path -LiteralPath $TrayScript -PathType Leaf)) {
+        Write-StartLog "AVISO: no se encontró el controlador de bandeja: $TrayScript"
+        return
+    }
+
+    $ExistingTray = @(
+        Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.CommandLine -and $_.CommandLine.IndexOf($TrayScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
+            }
+    )
+
+    if ($ExistingTray.Count -eq 0) {
+        Start-Process -FilePath $PowerShellExe `
+            -ArgumentList ('-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $TrayScript + '"') `
+            -WindowStyle Hidden -ErrorAction Stop
+        Write-StartLog 'El controlador de bandeja no estaba activo; se inició nuevamente.'
+    }
+    else {
+        Write-StartLog 'El controlador de bandeja ya estaba activo.'
+    }
+}
+
 try {
     Write-StartLog 'Solicitando inicio de GeoSocial.'
+    try { Ensure-TrayController }
+    catch { Write-StartLog ("AVISO: no se pudo reactivar la bandeja: " + ($_ | Out-String)) }
+
     Start-ScheduledTask -TaskName $TaskName -ErrorAction Stop
 
     $Deadline = (Get-Date).AddSeconds(60)
