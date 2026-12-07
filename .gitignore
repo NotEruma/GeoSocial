@@ -29,3 +29,7 @@ Thumbs.db
 logs/
 # Ejecutable pesado de pgAdmin
 /runtime/postgresql/pgAdmin 4/runtime/pgAdmin4.exe
+#Distribuciones
+dist/
+/dist/
+/dist
