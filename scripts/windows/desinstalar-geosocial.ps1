@@ -27,8 +27,11 @@ function Remove-GeoSocialShortcuts {
     $CommonPrograms = [Environment]::GetFolderPath("CommonPrograms")
     $CommonDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
     $Menu = Join-Path $CommonPrograms "GeoSocial"
+    $CommonStartup = [Environment]::GetFolderPath("CommonStartup")
+    $TrayShortcutPath = Join-Path $CommonStartup "GeoSocial Bandeja.lnk"
 
     $ShortcutPaths = @(
+        $TrayShortcutPath,
         (Join-Path $Menu "Iniciar GeoSocial.lnk"),
         (Join-Path $Menu "Detener GeoSocial.lnk"),
         (Join-Path $CommonDesktop "Iniciar GeoSocial.lnk"),
@@ -43,18 +46,15 @@ function Remove-GeoSocialShortcuts {
             continue
         }
 
-        $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') {
-            '\GeoSocial-Iniciar'
+        $Shortcut = $Shell.CreateShortcut($ShortcutPath)
+        if ($ShortcutPath -ieq $TrayShortcutPath) {
+            $ExpectedTrayScript = Join-Path $ApplicationRoot "scripts\windows\geosocial-bandeja.ps1"
+            $IsManagedShortcut = ($Shortcut.TargetPath -like '*\powershell.exe' -and $Shortcut.Arguments -like "*`"$ExpectedTrayScript`"*")
         }
         else {
-            '\GeoSocial-Detener'
+            $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') { '\GeoSocial-Iniciar' } else { '\GeoSocial-Detener' }
+            $IsManagedShortcut = ($Shortcut.TargetPath -ieq $TaskSchedulerExe -and $Shortcut.Arguments -like "*/TN *$ExpectedTask*")
         }
-
-        $Shortcut = $Shell.CreateShortcut($ShortcutPath)
-        $IsManagedShortcut = (
-            $Shortcut.TargetPath -ieq $TaskSchedulerExe -and
-            $Shortcut.Arguments -like "*/TN *$ExpectedTask*"
-        )
 
         if ($IsManagedShortcut) {
             Remove-Item -LiteralPath $ShortcutPath -Force
