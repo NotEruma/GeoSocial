@@ -24,6 +24,7 @@ $DbInitializer = Join-Path $ScriptsRoot "inicializar-base-datos.ps1"
 $FirewallRuleName = "GeoSocial-API-TCP-8000"
 $InstallStateFile = Join-Path $DataRoot ".geosocial-install-state.json"
 $ApplicationMarker = Join-Path $ApplicationRoot ".geosocial-package"
+$FirewallMarker = Join-Path $ApplicationRoot ".geosocial-firewall-rule-created"
 
 $TaskSddl = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)"
 $CreatedTasks = [System.Collections.Generic.List[string]]::new()
@@ -167,6 +168,10 @@ function New-GeoSocialShortcut {
         [Parameter(Mandatory = $true)][string]$TaskName,
         [Parameter(Mandatory = $true)][string]$Description
     )
+
+    if (Test-Path -LiteralPath $ShortcutPath) {
+        throw "Ya existe un acceso directo en '$ShortcutPath'. No se sobrescribirá."
+    }
 
     $Shell = New-Object -ComObject WScript.Shell
     $Shortcut = $Shell.CreateShortcut($ShortcutPath)
@@ -344,8 +349,16 @@ try {
                     -Profile Private `
                     -Enabled True | Out-Null
                 $CreatedFirewallRule = $true
+                [System.IO.File]::WriteAllText(
+                    $FirewallMarker,
+                    "Created by GeoSocial installer`r`n",
+                    [System.Text.UTF8Encoding]::new($false)
+                )
+                Write-Host "Se creó la regla de firewall privada y se registró su propiedad."
             }
-            Write-Host "Regla de firewall habilitada únicamente para el perfil Privado."
+            else {
+                Write-Host "Ya existe una regla con ese nombre; se dejó intacta y no se asumió su propiedad."
+            }
         }
         else {
             Write-Host "No se creó ninguna regla de firewall."
@@ -394,6 +407,7 @@ catch {
 
     if ($CreatedFirewallRule) {
         Remove-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $FirewallMarker -Force -ErrorAction SilentlyContinue
     }
 
     if ($ApplicationCreatedThisRun -and -not $DatabaseInitializationStarted -and -not $DatabaseReady) {

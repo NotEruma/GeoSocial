@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$DestinationRoot = (Join-Path $env:PROGRAMDATA "GeoSocial"),
 
     [ValidateRange(1024, 65535)]
@@ -46,6 +46,7 @@ $PostgresStopped = $false
 $InstallationSucceeded = $false
 $Credentials = $null
 $PasswordFile = $null
+$InitTaskName = $null
 
 function Assert-Administrator {
     $Identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
@@ -125,7 +126,24 @@ function Invoke-LocalServiceOneShot {
         } while ((-not $TaskHasRun -or $TaskState -eq "Running") -and (Get-Date) -lt $Deadline)
 
         if (-not $TaskHasRun -or $TaskState -eq "Running") {
-            throw "La tarea $TaskName no terminó dentro del tiempo esperado."
+            try {
+                Stop-ScheduledTask -TaskName $TaskName -ErrorAction Stop
+            }
+            catch {
+                Write-Warning "No se pudo solicitar la detención de la tarea ${TaskName}: $($_.Exception.Message)"
+            }
+
+            $StopDeadline = (Get-Date).AddSeconds(30)
+            do {
+                Start-Sleep -Seconds 1
+                $CurrentTask = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+            } while ($CurrentTask -and $CurrentTask.State -eq "Running" -and (Get-Date) -lt $StopDeadline)
+
+            if ($CurrentTask -and $CurrentTask.State -eq "Running") {
+                throw "La tarea $TaskName excedió el tiempo y Windows no confirmó su detención. Se conservarán los archivos de trabajo."
+            }
+
+            throw "La tarea $TaskName excedió el tiempo esperado y se solicitó su detención."
         }
 
         $TaskInfo = Get-ScheduledTaskInfo -TaskName $TaskName
@@ -179,6 +197,48 @@ function Write-ProtectedFile {
     catch {
         Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
         throw
+    }
+}
+
+function Test-InitDbWorkerActive {
+    if (-not $script:PasswordFile -or -not $script:InitTaskName) {
+        return $false
+    }
+
+    $Task = Get-ScheduledTask -TaskName $script:InitTaskName -ErrorAction SilentlyContinue
+    if ($Task -and $Task.State -eq "Running") {
+        return $true
+    }
+
+    try {
+        $Processes = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'initdb.exe'" -ErrorAction Stop)
+        foreach ($Process in $Processes) {
+            if (
+                $Process.ExecutablePath -and
+                $Process.ExecutablePath -ieq $script:InitDb -and
+                $Process.CommandLine -and
+                $Process.CommandLine.IndexOf($script:PasswordFile, [System.StringComparison]::OrdinalIgnoreCase) -ge 0
+            ) {
+                return $true
+            }
+        }
+    }
+    catch {
+        # If the process state cannot be verified, preserve the password file.
+        return $true
+    }
+
+    return $false
+}
+
+function Remove-InitPasswordFileIfSafe {
+    if ($script:PasswordFile -and (Test-Path -LiteralPath $script:PasswordFile)) {
+        if (Test-InitDbWorkerActive) {
+            Write-Warning "Se conserva el archivo temporal protegido porque initdb o su tarea todavía podrían estar activos: $script:PasswordFile"
+            return
+        }
+
+        Remove-Item -LiteralPath $script:PasswordFile -Force -ErrorAction Stop
     }
 }
 
@@ -289,6 +349,7 @@ $PasswordFile = Join-Path $WorkDir "postgres-init-password.tmp"
 $InitWorker = Join-Path $WorkDir "initdb-localservice.ps1"
 $InitWorkerLog = Join-Path $WorkDir "initdb-localservice.log"
 $InitTaskName = "GeoSocial-InitDB-$TaskSuffix"
+$script:InitTaskName = $InitTaskName
 
 Write-ProtectedFile `
     -Path $PasswordFile `
@@ -321,7 +382,7 @@ catch {
     throw
 }
 finally {
-    Remove-Item $PasswordFile -Force -ErrorAction SilentlyContinue
+    Remove-InitPasswordFileIfSafe
 }
 
 if (-not (Test-Path (Join-Path $PgData "PG_VERSION"))) {
@@ -492,9 +553,7 @@ finally {
     Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
     Remove-Item Env:GEOSOCIAL_ADMIN_INITIAL_PASSWORD -ErrorAction SilentlyContinue
 
-    if ($PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
-        Remove-Item -LiteralPath $PasswordFile -Force -ErrorAction SilentlyContinue
-    }
+    Remove-InitPasswordFileIfSafe
 
     if ($ServerTaskRegistered) {
         $StopWorker = Join-Path $WorkDir "detener-postgresql-localservice.ps1"

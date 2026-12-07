@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 
@@ -26,6 +26,9 @@ if (Test-Path $AppPidFile) {
     $AppPid = [int]$PidText
 
     $AppProcess = Get-Process -Id $AppPid -ErrorAction SilentlyContinue
+    $AppProcessInfo = Get-CimInstance Win32_Process `
+        -Filter "ProcessId = $AppPid" `
+        -ErrorAction SilentlyContinue
 
     $PortOwners = @(
         Get-NetTCPConnection -LocalPort 8000 -State Listen `
@@ -33,53 +36,59 @@ if (Test-Path $AppPidFile) {
             Select-Object -ExpandProperty OwningProcess -Unique
     )
 
-    $IsGeoSocial = (
-        $AppProcess -and
-        $AppProcess.ProcessName -ieq "python" -and
-        $PortOwners.Count -eq 1 -and
-        [int]$PortOwners[0] -eq $AppPid
-    )
-
-    if (!$IsGeoSocial) {
-        throw "No se pudo validar que el PID registrado sea el servidor GeoSocial. No se detuvo."
+    if (-not $AppProcess -and $PortOwners.Count -eq 0) {
+        Remove-Item $AppPidFile -Force
+        Write-Host "Se retiró un archivo PID obsoleto; el proceso ya no existe."
     }
+    else {
+        $IsGeoSocial = (
+            $AppProcess -and
+            $AppProcess.ProcessName -ieq "python" -and
+            $AppProcessInfo -and
+            $AppProcessInfo.ExecutablePath -and
+            $AppProcessInfo.ExecutablePath -ieq [System.IO.Path]::GetFullPath($Python) -and
+            $AppProcessInfo.CommandLine -match '(?i)-m\s+uvicorn\s+app\.main:app' -and
+            $PortOwners.Count -eq 1 -and
+            [int]$PortOwners[0] -eq $AppPid
+        )
 
-    Write-Host "Proceso GeoSocial validado. PID: $AppPid"
-
-    
-    $TaskKill = Join-Path $env:WINDIR "System32\taskkill.exe"
-
-    & $TaskKill /PID $AppPid /T /F
-
-    if ($LASTEXITCODE -ne 0) {
-        throw "Windows no pudo terminar el proceso FastAPI. Codigo: $LASTEXITCODE"
-    }
-
-    $Stopped = $false
-
-    for ($i = 0; $i -lt 20; $i++) {
-        Start-Sleep -Milliseconds 500
-
-        if (!(Get-Process -Id $AppPid -ErrorAction SilentlyContinue)) {
-            $Stopped = $true
-            break
+        if (!$IsGeoSocial) {
+            throw "No se pudo validar que el PID registrado sea el servidor GeoSocial. No se detuvo."
         }
+
+            Write-Host "Proceso GeoSocial validado. PID: $AppPid"
+
+        $TaskKill = Join-Path $env:WINDIR "System32\taskkill.exe"
+        & $TaskKill /PID $AppPid /T /F
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Windows no pudo terminar el proceso FastAPI. Codigo: $LASTEXITCODE"
+        }
+
+        $Stopped = $false
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Milliseconds 500
+            if (!(Get-Process -Id $AppPid -ErrorAction SilentlyContinue)) {
+                $Stopped = $true
+                break
+            }
+        }
+
+        if (!$Stopped) {
+            throw "FastAPI no termino dentro del tiempo esperado."
+        }
+
+        Write-Host "FastAPI detenido correctamente."
+        Remove-Item $AppPidFile -Force
     }
-
-    if (!$Stopped) {
-        throw "FastAPI no termino dentro del tiempo esperado."
-    }
-
-
-    if (!$Stopped) {
-        throw "FastAPI no termino dentro del tiempo esperado."
-    }
-
-    Write-Host "FastAPI detenido correctamente."
-
-    Remove-Item $AppPidFile -Force
 }
 else {
+    $OrphanApiListeners = @(
+        Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
+    )
+    if ($OrphanApiListeners.Count -gt 0) {
+        throw "El puerto 8000 sigue ocupado, pero no existe un PID registrado. No se detendrá PostgreSQL para evitar interrumpir una aplicación que podría seguir activa."
+    }
     Write-Host "No existe un PID registrado para GeoSocial."
 }
 
@@ -107,8 +116,11 @@ else {
 
         Write-Host "PostgreSQL detenido correctamente."
     }
-    else {
+    elseif ($PgStatus -eq 3) {
         Write-Host "PostgreSQL ya estaba detenido."
+    }
+    else {
+        throw "No se pudo determinar el estado de PostgreSQL (pg_ctl status: $PgStatus). No se asumirá que está detenido."
     }
 }
 

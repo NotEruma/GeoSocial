@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$OpenBrowser
 )
 
@@ -58,7 +58,7 @@ Write-Host "Comprobando PostgreSQL..."
 & $PgCtl -D $PgData status 2>&1 | Out-Host
 $PgStatus = $LASTEXITCODE
 
-if ($PgStatus -ne 0) {
+if ($PgStatus -eq 3) {
     Write-Host "Iniciando PostgreSQL..."
 
     $env:PATH = "$PgBin;$env:PATH"
@@ -73,8 +73,11 @@ if ($PgStatus -ne 0) {
         throw "No se pudo iniciar PostgreSQL. Revisa: $PgLog"
     }
 }
-else {
+elseif ($PgStatus -eq 0) {
     Write-Host "PostgreSQL ya está activo."
+}
+else {
+    throw "No se pudo determinar el estado de PostgreSQL (pg_ctl status: $PgStatus). Revisa: $PgLog"
 }
 
 if (Test-Path $AppPidFile) {
@@ -166,7 +169,19 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 
 if (!$Ready) {
-    throw "GeoSocial no respondió en el puerto $AppPort. Revisa los registros en $Logs"
+    try {
+        Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+        $Process.WaitForExit(5000)
+    }
+    catch {
+        Write-Warning "No se pudo confirmar la terminación del proceso FastAPI (PID $($Process.Id))."
+    }
+
+    if (-not (Get-Process -Id $Process.Id -ErrorAction SilentlyContinue)) {
+        Remove-Item $AppPidFile -Force -ErrorAction SilentlyContinue
+    }
+
+    throw "GeoSocial no respondió en el puerto $AppPort. Se intentó detener únicamente el proceso iniciado por esta tarea. Revisa los registros en $Logs"
 }
 
 Write-Host ""

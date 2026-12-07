@@ -11,6 +11,8 @@ $StartTaskName = "GeoSocial-Iniciar"
 $StopTaskName = "GeoSocial-Detener"
 $FirewallRuleName = "GeoSocial-API-TCP-8000"
 $PgCtl = Join-Path $ApplicationRoot "runtime\postgresql\bin\pg_ctl.exe"
+$ApplicationMarker = Join-Path $ApplicationRoot ".geosocial-package"
+$FirewallMarker = Join-Path $ApplicationRoot ".geosocial-firewall-rule-created"
 $PgData = Join-Path $DataRoot "postgresql\data"
 
 function Assert-Administrator {
@@ -33,9 +35,32 @@ function Remove-GeoSocialShortcuts {
         (Join-Path $CommonDesktop "Detener GeoSocial.lnk")
     )
 
+    $TaskSchedulerExe = Join-Path $env:WINDIR 'System32\schtasks.exe'
+    $Shell = New-Object -ComObject WScript.Shell
+
     foreach ($ShortcutPath in $ShortcutPaths) {
-        if (Test-Path -LiteralPath $ShortcutPath) {
+        if (-not (Test-Path -LiteralPath $ShortcutPath -PathType Leaf)) {
+            continue
+        }
+
+        $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') {
+            '\GeoSocial-Iniciar'
+        }
+        else {
+            '\GeoSocial-Detener'
+        }
+
+        $Shortcut = $Shell.CreateShortcut($ShortcutPath)
+        $IsManagedShortcut = (
+            $Shortcut.TargetPath -ieq $TaskSchedulerExe -and
+            $Shortcut.Arguments -like "*/TN *$ExpectedTask*"
+        )
+
+        if ($IsManagedShortcut) {
             Remove-Item -LiteralPath $ShortcutPath -Force
+        }
+        else {
+            Write-Warning "Se conservó un acceso directo que no coincide con GeoSocial: $ShortcutPath"
         }
     }
 
@@ -60,6 +85,9 @@ try {
 
     if (-not (Test-Path -LiteralPath $ApplicationRoot -PathType Container)) {
         throw "GeoSocial was not found at the expected application path."
+    }
+    if (-not (Test-Path -LiteralPath $ApplicationMarker -PathType Leaf)) {
+        throw "The GeoSocial package marker is missing. The application folder will not be removed."
     }
 
     $StartScript = Join-Path $ApplicationRoot "scripts\windows\iniciar-geosocial.ps1"
@@ -104,11 +132,18 @@ try {
         }
     }
 
-    if ((Test-Path -LiteralPath $PgCtl -PathType Leaf) -and
-        (Test-Path -LiteralPath (Join-Path $PgData "PG_VERSION"))) {
+    if (Test-Path -LiteralPath (Join-Path $PgData "PG_VERSION") -PathType Leaf) {
+        if (-not (Test-Path -LiteralPath $PgCtl -PathType Leaf)) {
+            throw "PostgreSQL data exists but pg_ctl.exe is missing. Its stopped state cannot be verified; uninstallation cancelled."
+        }
+
         & $PgCtl -D $PgData status 2>&1 | Out-Host
-        if ($LASTEXITCODE -eq 0) {
+        $PgStatus = $LASTEXITCODE
+        if ($PgStatus -eq 0) {
             throw "PostgreSQL is still running. Uninstallation cancelled to protect the database."
+        }
+        elseif ($PgStatus -ne 3) {
+            throw "pg_ctl could not verify PostgreSQL state (exit code $PgStatus). Uninstallation cancelled."
         }
     }
 
@@ -127,9 +162,14 @@ try {
 
     Remove-GeoSocialShortcuts
 
-    $FirewallRule = Get-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
-    if ($FirewallRule) {
-        Remove-NetFirewallRule -Name $FirewallRuleName
+    if (Test-Path -LiteralPath $FirewallMarker -PathType Leaf) {
+        $FirewallRule = Get-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
+        if ($FirewallRule) {
+            Remove-NetFirewallRule -Name $FirewallRuleName
+        }
+    }
+    else {
+        Write-Host "No se retiró ninguna regla de firewall que no esté registrada como creada por GeoSocial."
     }
 
     Remove-Item -LiteralPath $ApplicationRoot -Recurse -Force
