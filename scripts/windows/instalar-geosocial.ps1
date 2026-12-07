@@ -127,6 +127,7 @@ function Assert-SafeDestinations {
     }
 }
 
+
 function New-GeoSocialTask {
     param(
         [Parameter(Mandatory = $true)][string]$TaskName,
@@ -135,6 +136,7 @@ function New-GeoSocialTask {
     )
 
     $Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$ScriptPath`""
+
     $Action = New-ScheduledTaskAction `
         -Execute $PowerShellExe `
         -Argument $Arguments `
@@ -151,15 +153,30 @@ function New-GeoSocialTask {
         -DontStopIfGoingOnBatteries `
         -ExecutionTimeLimit ([TimeSpan]::Zero)
 
+    # Registrar la tarea usando los parámetros admitidos.
     Register-ScheduledTask `
         -TaskName $TaskName `
         -Action $Action `
         -Principal $Principal `
         -Settings $Settings `
-        -SecurityDescriptorSddl $TaskSddl `
         -Force | Out-Null
 
+    # Registrar inmediatamente la tarea para que el bloque
+    # de recuperación pueda retirarla si falla la ACL.
     $CreatedTasks.Add($TaskName)
+
+    # Aplicar el descriptor de seguridad mediante Task Scheduler COM.
+    $Scheduler = New-Object -ComObject "Schedule.Service"
+    $Scheduler.Connect()
+
+    $Folder = $Scheduler.GetFolder("\")
+    $RegisteredTask = $Folder.GetTask($TaskName)
+
+    if (-not $RegisteredTask) {
+        throw "No se pudo recuperar la tarea registrada: $TaskName"
+    }
+
+    $RegisteredTask.SetSecurityDescriptor($TaskSddl, 0)
 }
 
 function New-GeoSocialShortcut {

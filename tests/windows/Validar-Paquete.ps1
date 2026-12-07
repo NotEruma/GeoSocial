@@ -115,6 +115,20 @@ foreach ($RelativePath in $ForbiddenPackageFiles) {
         -FailureMessage "El paquete contiene un archivo local o sensible que no debe distribuirse: $RelativePath"
 }
 
+# Los workers de PostgreSQL no deben canalizar stdout/stderr a través de PowerShell:
+# postgres.exe puede heredar esos identificadores y dejar la tarea en Running.
+$DatabaseInitPath = Join-Path $ScriptRoot 'inicializar-base-datos.ps1'
+$DatabaseInitText = Get-Content -LiteralPath $DatabaseInitPath -Raw
+$WorkersUseDetachedCmdRedirection = (
+    $DatabaseInitText -match '(?s)\$InitWorkerContent\s*=\s*@".*?Start-Process.*?WaitForExit\(\)' -and
+    $DatabaseInitText -match '(?s)\$ServerWorkerContent\s*=\s*@".*?Start-Process.*?WaitForExit\(\)' -and
+    $DatabaseInitText -match '(?s)\$StopWorkerContent\s*=\s*@".*?Start-Process.*?WaitForExit\(\)' -and
+    $DatabaseInitText -notmatch '\*>&1\s*\|\s*Out-File'
+)
+Add-Check -Name 'Workers PostgreSQL usan redirección directa y esperan solo al proceso cmd.exe' `
+    -Passed $WorkersUseDetachedCmdRedirection `
+    -FailureMessage 'Se detectó una tubería PowerShell en workers PostgreSQL o falta el patrón Start-Process/WaitForExit.'
+
 $InstallerPath = Join-Path $ScriptRoot 'instalar-geosocial.ps1'
 $InstallerText = Get-Content -LiteralPath $InstallerPath -Raw
 $InstallerDoesNotImportData = (

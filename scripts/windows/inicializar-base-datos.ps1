@@ -360,9 +360,12 @@ $InitWorkerContent = @"
 `$env:TEMP = '$WorkDir'
 `$env:TMP = '$WorkDir'
 `$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
-& '$InitDb' -D '$PgData' -U postgres "--pwfile=$PasswordFile" --auth-local=scram-sha-256 --auth-host=scram-sha-256 --encoding=UTF8 --locale=C *>&1 | Out-File -FilePath '$InitWorkerLog' -Append -Encoding utf8
-`$ExitCode = `$LASTEXITCODE
-exit `$ExitCode
+# cmd.exe redirige la salida directamente al archivo. El worker espera solo a cmd.exe,
+# no a procesos descendientes que puedan heredar los identificadores de salida.
+`$Command = '""' + '$InitDb' + '" -D "' + '$PgData' + '" -U postgres --pwfile="' + '$PasswordFile' + '" --auth-local=scram-sha-256 --auth-host=scram-sha-256 --encoding=UTF8 --locale=C < nul >> "' + '$InitWorkerLog' + '" 2>&1"'
+`$Process = Start-Process -FilePath `$env:ComSpec -ArgumentList @('/d', '/s', '/c', `$Command) -PassThru -WindowStyle Hidden
+`$Process.WaitForExit()
+exit `$Process.ExitCode
 "@
 
 Write-ProtectedFile -Path $InitWorker -Content $InitWorkerContent
@@ -406,9 +409,12 @@ $ServerWorkerContent = @"
 `$env:TEMP = '$WorkDir'
 `$env:TMP = '$WorkDir'
 `$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
-& '$PgCtl' -D '$PgData' -l '$PgLog' -o '-p $Port -h 127.0.0.1' -w start *>&1 | Out-File -FilePath '$ServerWorkerLog' -Append -Encoding utf8
-`$ExitCode = `$LASTEXITCODE
-exit `$ExitCode
+# pg_ctl inicia postgres.exe como proceso separado. Esperamos únicamente a cmd.exe/pg_ctl;
+# no usamos una tubería PowerShell que pueda quedar abierta por el proceso servidor.
+`$Command = '""' + '$PgCtl' + '" -D "' + '$PgData' + '" -l "' + '$PgLog' + '" -o "-p $Port -h 127.0.0.1" -w start < nul >> "' + '$ServerWorkerLog' + '" 2>&1"'
+`$Process = Start-Process -FilePath `$env:ComSpec -ArgumentList @('/d', '/s', '/c', `$Command) -PassThru -WindowStyle Hidden
+`$Process.WaitForExit()
+exit `$Process.ExitCode
 "@
 
 Write-ProtectedFile -Path $ServerWorker -Content $ServerWorkerContent
@@ -418,18 +424,26 @@ Start-ScheduledTask -TaskName $ServerTaskName
 
 $env:PGPASSWORD = $Credentials.PostgresPassword
 $ServerReady = $false
+$PreviousErrorActionPreference = $ErrorActionPreference
 
 try {
+    # Los errores transitorios de psql no deben interrumpir los reintentos.
+    $ErrorActionPreference = "Continue"
+
     for ($Attempt = 0; $Attempt -lt 90; $Attempt++) {
         & $Psql -X -h 127.0.0.1 -p $Port -U postgres -d postgres -w -tAc "SELECT 1;" 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) {
+        $PsqlExitCode = $LASTEXITCODE
+
+        if ($PsqlExitCode -eq 0) {
             $ServerReady = $true
             break
         }
+
         Start-Sleep -Seconds 1
     }
 }
 finally {
+    $ErrorActionPreference = $PreviousErrorActionPreference
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
 
@@ -565,9 +579,11 @@ finally {
 `$env:TEMP = '$WorkDir'
 `$env:TMP = '$WorkDir'
 `$env:PATH = '$PgBin;$PgLib;' + `$env:PATH
-& '$PgCtl' -D '$PgData' -m fast -w stop *>&1 | Out-File -FilePath '$StopWorkerLog' -Append -Encoding utf8
-`$ExitCode = `$LASTEXITCODE
-exit `$ExitCode
+# La salida se redirige en cmd.exe; el worker espera solo al comando pg_ctl.
+`$Command = '""' + '$PgCtl' + '" -D "' + '$PgData' + '" -m fast -w stop < nul >> "' + '$StopWorkerLog' + '" 2>&1"'
+`$Process = Start-Process -FilePath `$env:ComSpec -ArgumentList @('/d', '/s', '/c', `$Command) -PassThru -WindowStyle Hidden
+`$Process.WaitForExit()
+exit `$Process.ExitCode
 "@
 
         try {
