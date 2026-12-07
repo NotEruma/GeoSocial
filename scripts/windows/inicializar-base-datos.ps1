@@ -16,7 +16,7 @@ $PgRoot = Join-Path $DestinationRoot "postgresql"
 $PgData = Join-Path $PgRoot "data"
 $SecurityDir = Join-Path $DestinationRoot "seguridad"
 $LogsDir = Join-Path $DestinationRoot "logs"
-$WorkDir = Join-Path $LogsDir "instalacion-db"
+$WorkRoot = Join-Path $LogsDir "instalacion-db"
 $PgLog = Join-Path $LogsDir "postgresql.log"
 $CredentialFile = Join-Path $SecurityDir "Credenciales-iniciales.txt"
 $EnvFile = Join-Path $DestinationRoot ".env"
@@ -36,9 +36,13 @@ $PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershe
 $LocalService = "NT AUTHORITY\LOCAL SERVICE"
 $TaskSuffix = [guid]::NewGuid().ToString("N")
 
+$WorkDir = Join-Path $WorkRoot "ejecucion-$TaskSuffix"
+
 $ServerTaskName = "GeoSocial-DB-Host-$TaskSuffix"
 $ServerTaskRegistered = $false
 $ServerStarted = $false
+$DatabaseSetupCompleted = $false
+$PostgresStopped = $false
 $InstallationSucceeded = $false
 $Credentials = $null
 $PasswordFile = $null
@@ -137,17 +141,45 @@ function Invoke-LocalServiceOneShot {
     }
 }
 
-function Write-WorkerFile {
+function Write-ProtectedFile {
     param(
         [Parameter(Mandatory = $true)][string]$Path,
         [Parameter(Mandatory = $true)][string]$Content
     )
 
-    [System.IO.File]::WriteAllText(
-        $Path,
-        $Content,
-        [System.Text.UTF8Encoding]::new($false)
-    )
+    if (Test-Path -LiteralPath $Path) {
+        throw "El archivo '$Path' ya existe. No se sobrescribirá."
+    }
+
+    New-Item -ItemType File -Path $Path -ErrorAction Stop | Out-Null
+
+    try {
+        $Icacls = Join-Path $env:WINDIR "System32\icacls.exe"
+
+        & $Icacls $Path /inheritance:r | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "No se pudo restringir la herencia de permisos: $Path"
+        }
+
+        & $Icacls $Path /grant:r `
+            "*S-1-5-18:F" `
+            "*S-1-5-32-544:F" `
+            "*S-1-5-19:F" | Out-Null
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "No se pudieron establecer los permisos: $Path"
+        }
+
+        [System.IO.File]::WriteAllText(
+            $Path,
+            $Content,
+            [System.Text.Encoding]::ASCII
+        )
+    }
+    catch {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw
+    }
 }
 
 try {
@@ -216,7 +248,8 @@ New-Item -ItemType Directory -Path $DestinationRoot -Force | Out-Null
 New-Item -ItemType Directory -Path $SecurityDir -Force | Out-Null
 New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
 New-Item -ItemType Directory -Path $PgRoot -Force | Out-Null
-New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
+New-Item -ItemType Directory -Path $WorkRoot -Force | Out-Null
+New-Item -ItemType Directory -Path $WorkDir -ErrorAction Stop | Out-Null
 
 Set-LocalServiceDirectoryAccess -Path $PgRoot
 Set-LocalServiceDirectoryAccess -Path $LogsDir
@@ -257,11 +290,9 @@ $InitWorker = Join-Path $WorkDir "initdb-localservice.ps1"
 $InitWorkerLog = Join-Path $WorkDir "initdb-localservice.log"
 $InitTaskName = "GeoSocial-InitDB-$TaskSuffix"
 
-[System.IO.File]::WriteAllText(
-    $PasswordFile,
-    $Credentials.PostgresPassword + "`r`n",
-    [System.Text.Encoding]::ASCII
-)
+Write-ProtectedFile `
+    -Path $PasswordFile `
+    -Content ($Credentials.PostgresPassword + "`r`n")
 
 $InitWorkerContent = @"
 `$ErrorActionPreference = 'Stop'
@@ -273,7 +304,7 @@ $InitWorkerContent = @"
 exit `$ExitCode
 "@
 
-Write-WorkerFile -Path $InitWorker -Content $InitWorkerContent
+Write-ProtectedFile -Path $InitWorker -Content $InitWorkerContent
 
 try {
     Invoke-LocalServiceOneShot `
@@ -319,7 +350,7 @@ $ServerWorkerContent = @"
 exit `$ExitCode
 "@
 
-Write-WorkerFile -Path $ServerWorker -Content $ServerWorkerContent
+Write-ProtectedFile -Path $ServerWorker -Content $ServerWorkerContent
 New-LocalServiceTask -TaskName $ServerTaskName -WorkerPath $ServerWorker
 $ServerTaskRegistered = $true
 Start-ScheduledTask -TaskName $ServerTaskName
@@ -451,19 +482,7 @@ finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
 
-$InstallationSucceeded = $true
-Write-Host ""
-Write-Host "============================================"
-Write-Host " BASE DE DATOS GEOSOCIAL INICIALIZADA"
-Write-Host "============================================"
-Write-Host "PostgreSQL: 17"
-Write-Host "Puerto: $Port"
-Write-Host "Base de datos: geosocial"
-Write-Host "Tablas públicas: $TableCount"
-Write-Host "Administrador inicial: Geosocial"
-Write-Host "Debe cambiar su contraseña al iniciar sesión."
-Write-Host "Credenciales guardadas en: $CredentialFile"
-Write-Host "Configuración guardada en: $EnvFile"
+$DatabaseSetupCompleted = $true
 
 }
 
@@ -472,6 +491,10 @@ finally {
     Remove-Item Env:GEOSOCIAL_ENV_FILE -ErrorAction SilentlyContinue
     Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
     Remove-Item Env:GEOSOCIAL_ADMIN_INITIAL_PASSWORD -ErrorAction SilentlyContinue
+
+    if ($PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
+        Remove-Item -LiteralPath $PasswordFile -Force -ErrorAction SilentlyContinue
+    }
 
     if ($ServerTaskRegistered) {
         $StopWorker = Join-Path $WorkDir "detener-postgresql-localservice.ps1"
@@ -488,48 +511,102 @@ finally {
 exit `$ExitCode
 "@
 
-        Write-WorkerFile -Path $StopWorker -Content $StopWorkerContent
-
         try {
+            Write-ProtectedFile -Path $StopWorker -Content $StopWorkerContent
+
+            $Deadline = (Get-Date).AddSeconds(30)
+
+            do {
+                $ServerTask = Get-ScheduledTask `
+                    -TaskName $ServerTaskName `
+                    -ErrorAction SilentlyContinue
+
+                if (-not $ServerTask) {
+                    throw "No se encuentra la tarea temporal de arranque."
+                }
+
+                if ($ServerTask.State -ne "Running") {
+                    break
+                }
+
+                Start-Sleep -Seconds 1
+            } while ((Get-Date) -lt $Deadline)
+
+            if ($ServerTask.State -eq "Running") {
+                throw "La tarea de arranque sigue ejecutándose."
+            }
+
             $PgStatus = & $PgCtl -D $PgData status 2>&1
-            if ($LASTEXITCODE -eq 0) {
+            $PgStatusCode = $LASTEXITCODE
+
+            if ($PgStatusCode -eq 0) {
                 Invoke-LocalServiceOneShot `
                     -TaskName $StopTaskName `
                     -WorkerPath $StopWorker `
                     -TimeoutSeconds 90
             }
+            elseif ($PgStatusCode -ne 3) {
+                throw "No se pudo determinar el estado de PostgreSQL: $PgStatus"
+            }
 
             $Deadline = (Get-Date).AddSeconds(30)
-            do {
-                Start-Sleep -Seconds 1
-                $ServerTask = Get-ScheduledTask -TaskName $ServerTaskName -ErrorAction SilentlyContinue
-                if ($ServerTask) {
-                    $ServerTaskState = $ServerTask.State
-                }
-                else {
-                    $ServerTaskState = "Missing"
-                }
-            } while ($ServerTaskState -eq "Running" -and (Get-Date) -lt $Deadline)
+            $PostgresStopped = $false
 
-            if ($ServerTaskState -ne "Running") {
-                Unregister-ScheduledTask -TaskName $ServerTaskName -Confirm:$false -ErrorAction SilentlyContinue
-                Write-Host "PostgreSQL quedó detenido; tarea temporal retirada."
+            do {
+                $PgStatus = & $PgCtl -D $PgData status 2>&1
+                $PgStatusCode = $LASTEXITCODE
+
+                if ($PgStatusCode -eq 3) {
+                    $PostgresStopped = $true
+                    break
+                }
+
+                if ($PgStatusCode -ne 0) {
+                    throw "No se pudo verificar el estado final de PostgreSQL: $PgStatus"
+                }
+
+                Start-Sleep -Seconds 1
+            } while ((Get-Date) -lt $Deadline)
+
+            if (-not $PostgresStopped) {
+                throw "PostgreSQL continúa activo después de solicitar su detención."
             }
-            else {
-                Write-Warning "PostgreSQL podría seguir activo. Se conservó la tarea temporal $ServerTaskName para no interrumpirlo de forma insegura."
-            }
+
+            Unregister-ScheduledTask `
+                -TaskName $ServerTaskName `
+                -Confirm:$false `
+                -ErrorAction SilentlyContinue
+
+            Write-Host "PostgreSQL quedó detenido y la tarea temporal fue retirada."
         }
         catch {
-            Write-Warning "No se pudo completar la detención automática de PostgreSQL: $($_.Exception.Message)"
+            $PostgresStopped = $false
+
+            Write-Warning "No se pudo confirmar la detención de PostgreSQL: $($_.Exception.Message)"
+            Write-Warning "Se conserva la tarea temporal $ServerTaskName."
             Write-Warning "Revisa los registros en $WorkDir y $PgLog"
         }
     }
+}
 
-    if ($PasswordFile -and (Test-Path $PasswordFile)) {
-        Remove-Item $PasswordFile -Force -ErrorAction SilentlyContinue
-    }
+if ($DatabaseSetupCompleted -and $PostgresStopped) {
+    $InstallationSucceeded = $true
+
+    Write-Host ""
+    Write-Host "============================================"
+    Write-Host " BASE DE DATOS GEOSOCIAL INICIALIZADA"
+    Write-Host "============================================"
+    Write-Host "PostgreSQL: 17"
+    Write-Host "Puerto: $Port"
+    Write-Host "Base de datos: geosocial"
+    Write-Host "Tablas públicas: $TableCount"
+    Write-Host "Administrador inicial: Geosocial"
+    Write-Host "Debe cambiar su contraseña al iniciar sesión."
+    Write-Host "Credenciales guardadas en: $CredentialFile"
+    Write-Host "Configuración guardada en: $EnvFile"
+    Write-Host "PostgreSQL detenido correctamente."
 }
 
 if (-not $InstallationSucceeded) {
-    throw "La inicialización de GeoSocial no terminó correctamente. Conserva los registros y no vuelvas a ejecutar el script sin revisar el estado del destino."
+    throw "La inicialización de GeoSocial no terminó correctamente o no se pudo confirmar la detención de PostgreSQL. Conserva los registros y revisa el estado del destino antes de volver a ejecutar el script."
 }
