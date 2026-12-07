@@ -1,7 +1,8 @@
 ﻿#requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [switch]$SkipFirewallPrompt
+    [switch]$SkipFirewallPrompt,
+    [switch]$NonInteractive
 )
 
 Set-StrictMode -Version Latest
@@ -225,9 +226,14 @@ try {
         }
     }
 
-    $Confirmation = Read-Host "¿Confirmas instalar GeoSocial en estas rutas? (S/N)"
-    if ($Confirmation -notmatch '^(S|SI|Y|YES)$') {
-        throw "Instalación cancelada por el usuario. No se realizaron cambios."
+    if (-not $NonInteractive) {
+        $Confirmation = Read-Host "¿Confirmas instalar GeoSocial en estas rutas? (S/N)"
+        if ($Confirmation -notmatch '^(S|SI|Y|YES)$') {
+            throw "Instalación cancelada por el usuario. No se realizaron cambios."
+        }
+    }
+    else {
+        Write-Host "Confirmación gestionada por el asistente de instalación de GeoSocial."
     }
 
     Write-Host ""
