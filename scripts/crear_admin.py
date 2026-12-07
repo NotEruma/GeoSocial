@@ -7,7 +7,11 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-load_dotenv(ROOT / ".env")
+ENV_FILE = Path(
+    os.environ.get("GEOSOCIAL_ENV_FILE", ROOT / ".env")
+)
+
+load_dotenv(ENV_FILE)
 
 from app.services.usuarios import UsuarioService
 from app.core.permissions import Rol

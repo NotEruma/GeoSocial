@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -21,7 +22,11 @@ from app.routers import (
 
 ROOT = Path(__file__).resolve().parents[1]
 
-load_dotenv(ROOT / ".env")
+ENV_FILE = Path(
+    os.environ.get("GEOSOCIAL_ENV_FILE", ROOT / ".env")
+)
+
+load_dotenv(ENV_FILE)
 
 app = FastAPI(
     title="GeoSocial",

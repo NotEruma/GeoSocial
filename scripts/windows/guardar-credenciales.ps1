@@ -1,12 +1,16 @@
 param(
     [Parameter(Mandatory = $true)]
-    [PSCustomObject]$Credentials
+    [PSCustomObject]$Credentials,
+
+    [string]$DestinationRoot = (
+        Join-Path $env:PROGRAMDATA "GeoSocial"
+    )
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$SecurityDir = Join-Path $env:PROGRAMDATA "GeoSocial\seguridad"
+$SecurityDir = Join-Path $DestinationRoot "seguridad"
 $CredentialFile = Join-Path $SecurityDir "Credenciales-iniciales.txt"
 
 if (Test-Path $CredentialFile) {

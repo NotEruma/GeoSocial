@@ -33,9 +33,13 @@ if (!(Test-Path $PgCtl)) {
     throw "No se encuentra PostgreSQL: $PgCtl"
 }
 
-if (!(Test-Path (Join-Path $Root ".env"))) {
-    throw "No se encuentra el archivo .env en la carpeta de GeoSocial."
+$EnvFile = Join-Path $DataRoot ".env"
+
+if (!(Test-Path $EnvFile -PathType Leaf)) {
+    throw "No se encuentra el archivo de configuración: $EnvFile"
 }
+
+$env:GEOSOCIAL_ENV_FILE = $EnvFile
 
 if (!(Test-Path (Join-Path $PgData "PG_VERSION"))) {
     throw @"
