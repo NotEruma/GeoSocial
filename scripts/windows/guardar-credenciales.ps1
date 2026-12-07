@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [PSCustomObject]$Credentials,
 
@@ -73,7 +73,8 @@ Fecha de instalacion: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
 
 ADMINISTRADOR DE GEOSOCIAL
 Usuario: Geosocial
-Contrasena: $($Credentials.AdminPassword)
+Contrasena inicial: Geosocial2026
+Cambio obligatorio en el primer inicio de sesion.
 
 POSTGRESQL - ADMINISTRACION INTERNA
 Usuario: postgres

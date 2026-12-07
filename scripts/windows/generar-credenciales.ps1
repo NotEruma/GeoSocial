@@ -1,4 +1,4 @@
-Set-StrictMode -Version Latest
+﻿Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 function New-GeoSocialSecurePassword {
@@ -63,7 +63,7 @@ function New-GeoSocialCredentials {
     return [PSCustomObject]@{
         PostgresPassword = New-GeoSocialSecurePassword -Length 40
         DatabasePassword = New-GeoSocialSecurePassword -Length 40
-        AdminPassword    = New-GeoSocialSecurePassword -Length 40
+        AdminPassword    = "Geosocial2026"
         JwtSecret        = New-GeoSocialSecret -ByteLength 32
         AdminImportToken = New-GeoSocialSecret -ByteLength 32
     }

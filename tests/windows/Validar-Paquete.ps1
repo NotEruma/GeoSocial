@@ -45,6 +45,7 @@ $RequiredFiles = @(
     'scripts\windows\generar-credenciales.ps1',
     'scripts\windows\guardar-credenciales.ps1',
     'scripts\windows\crear-configuracion.ps1',
+    'scripts\windows\geosocial-bandeja.ps1',
     'runtime\Python\python.exe',
     'runtime\Python\python313.dll',
     'runtime\postgresql\bin\initdb.exe',
@@ -67,8 +68,8 @@ foreach ($RelativePath in $RequiredFiles) {
 }
 
 $PowerShellFiles = @(Get-ChildItem -LiteralPath $ScriptRoot -Filter '*.ps1' -File)
-Add-Check -Name 'Se encontraron los 11 scripts PowerShell del instalador' `
-    -Passed ($PowerShellFiles.Count -eq 11) `
+Add-Check -Name 'Se encontraron los 12 scripts PowerShell del instalador' `
+    -Passed ($PowerShellFiles.Count -eq 12) `
     -FailureMessage "Se esperaban 11 scripts PowerShell y se encontraron $($PowerShellFiles.Count)."
 
 foreach ($File in $PowerShellFiles) {
