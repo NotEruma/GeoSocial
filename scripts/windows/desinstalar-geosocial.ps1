@@ -1,0 +1,159 @@
+﻿#requires -RunAsAdministrator
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$ApplicationRoot = Join-Path $env:ProgramFiles "GeoSocial"
+$DataRoot = Join-Path $env:PROGRAMDATA "GeoSocial"
+$StartTaskName = "GeoSocial-Iniciar"
+$StopTaskName = "GeoSocial-Detener"
+$FirewallRuleName = "GeoSocial-API-TCP-8000"
+$PgCtl = Join-Path $ApplicationRoot "runtime\postgresql\bin\pg_ctl.exe"
+$PgData = Join-Path $DataRoot "postgresql\data"
+
+function Assert-Administrator {
+    $Identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $Principal = New-Object System.Security.Principal.WindowsPrincipal($Identity)
+    if (-not $Principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw "Run this uninstaller from an elevated PowerShell window."
+    }
+}
+
+function Remove-GeoSocialShortcuts {
+    $CommonPrograms = [Environment]::GetFolderPath("CommonPrograms")
+    $CommonDesktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
+    $Menu = Join-Path $CommonPrograms "GeoSocial"
+
+    $ShortcutPaths = @(
+        (Join-Path $Menu "Iniciar GeoSocial.lnk"),
+        (Join-Path $Menu "Detener GeoSocial.lnk"),
+        (Join-Path $CommonDesktop "Iniciar GeoSocial.lnk"),
+        (Join-Path $CommonDesktop "Detener GeoSocial.lnk")
+    )
+
+    foreach ($ShortcutPath in $ShortcutPaths) {
+        if (Test-Path -LiteralPath $ShortcutPath) {
+            Remove-Item -LiteralPath $ShortcutPath -Force
+        }
+    }
+
+    if (Test-Path -LiteralPath $Menu) {
+        $RemainingItems = @(Get-ChildItem -LiteralPath $Menu -Force)
+        if ($RemainingItems.Count -eq 0) {
+            Remove-Item -LiteralPath $Menu -Force
+        }
+    }
+}
+
+try {
+    Assert-Administrator
+
+    Write-Host ""
+    Write-Host "=============================================="
+    Write-Host "             GEOSOCIAL UNINSTALLER"
+    Write-Host "=============================================="
+    Write-Host "Application: $ApplicationRoot"
+    Write-Host "Data:        $DataRoot"
+    Write-Host ""
+
+    if (-not (Test-Path -LiteralPath $ApplicationRoot -PathType Container)) {
+        throw "GeoSocial was not found at the expected application path."
+    }
+
+    $StartScript = Join-Path $ApplicationRoot "scripts\windows\iniciar-geosocial.ps1"
+    $StopScript = Join-Path $ApplicationRoot "scripts\windows\detener-geosocial.ps1"
+    if (-not (Test-Path -LiteralPath $StartScript -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $StopScript -PathType Leaf)) {
+        throw "The GeoSocial application folder is incomplete. Nothing was removed."
+    }
+
+    $Choice = Read-Host "Keep database and settings (K) or DELETE all data (D)?"
+    if ($Choice -notmatch '^(K|KEEP|D|DELETE)$') {
+        throw "Invalid choice. No changes were made."
+    }
+
+    $DeleteData = $Choice -match '^(D|DELETE)$'
+    if ($DeleteData) {
+        Write-Host ""
+        Write-Host "WARNING: This permanently deletes all contents of:"
+        Write-Host $DataRoot -ForegroundColor Yellow
+        Write-Host "This includes PostgreSQL, uploads, logs, .env and credential backup."
+        $Confirmation = Read-Host "Type DELETE DATA to confirm"
+        if ($Confirmation -cne "DELETE DATA") {
+            throw "Confirmation did not match. Data was not deleted."
+        }
+    }
+
+    $StopTask = Get-ScheduledTask -TaskName $StopTaskName -ErrorAction SilentlyContinue
+    if ($StopTask) {
+        $PreviousRunTime = (Get-ScheduledTaskInfo -TaskName $StopTaskName).LastRunTime
+        Start-ScheduledTask -TaskName $StopTaskName
+
+        $Deadline = (Get-Date).AddSeconds(120)
+        do {
+            Start-Sleep -Milliseconds 500
+            $CurrentTask = Get-ScheduledTask -TaskName $StopTaskName
+            $CurrentInfo = Get-ScheduledTaskInfo -TaskName $StopTaskName
+            $NewRunCompleted = ($CurrentInfo.LastRunTime -gt $PreviousRunTime) -and ($CurrentTask.State -ne "Running")
+        } while (-not $NewRunCompleted -and (Get-Date) -lt $Deadline)
+
+        if (-not $NewRunCompleted -or $CurrentInfo.LastTaskResult -ne 0) {
+            throw "The GeoSocial stop task did not complete successfully. No data was removed."
+        }
+    }
+
+    if ((Test-Path -LiteralPath $PgCtl -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $PgData "PG_VERSION"))) {
+        & $PgCtl -D $PgData status 2>&1 | Out-Host
+        if ($LASTEXITCODE -eq 0) {
+            throw "PostgreSQL is still running. Uninstallation cancelled to protect the database."
+        }
+    }
+
+    $ApiListener = @(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)
+    if ($ApiListener.Count -gt 0) {
+        throw "Port 8000 is still listening. Uninstallation cancelled."
+    }
+
+    $StartTask = Get-ScheduledTask -TaskName $StartTaskName -ErrorAction SilentlyContinue
+    if ($StartTask) {
+        Unregister-ScheduledTask -TaskName $StartTaskName -Confirm:$false
+    }
+    if ($StopTask) {
+        Unregister-ScheduledTask -TaskName $StopTaskName -Confirm:$false
+    }
+
+    Remove-GeoSocialShortcuts
+
+    $FirewallRule = Get-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
+    if ($FirewallRule) {
+        Remove-NetFirewallRule -Name $FirewallRuleName
+    }
+
+    Remove-Item -LiteralPath $ApplicationRoot -Recurse -Force
+
+    if ($DeleteData -and (Test-Path -LiteralPath $DataRoot)) {
+        Remove-Item -LiteralPath $DataRoot -Recurse -Force
+    }
+
+    Write-Host ""
+    Write-Host "=============================================="
+    Write-Host "           UNINSTALLATION COMPLETE"
+    Write-Host "=============================================="
+    Write-Host "Application removed: $ApplicationRoot"
+    if ($DeleteData) {
+        Write-Host "Data deleted: $DataRoot"
+    }
+    else {
+        Write-Host "Data preserved: $DataRoot"
+        Write-Host "Keep the credential backup before reinstalling."
+    }
+}
+catch {
+    Write-Host ""
+    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Uninstallation stopped to protect your data."
+    throw
+}
