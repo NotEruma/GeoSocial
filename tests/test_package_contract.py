@@ -17,6 +17,7 @@ class PackageContractTests(unittest.TestCase):
             "scripts/windows/instalar-geosocial.ps1",
             "scripts/windows/inicializar-base-datos.ps1",
             "scripts/windows/iniciar-geosocial.ps1",
+            "scripts/windows/abrir-geosocial.ps1",
             "scripts/windows/detener-geosocial.ps1",
             "scripts/windows/desinstalar-geosocial.ps1",
             "scripts/windows/generar-credenciales.ps1",
@@ -86,6 +87,40 @@ class PackageContractTests(unittest.TestCase):
         self.assertIn("geosocial-bandeja.ps1", installer)
         self.assertIn("CommonStartup", installer)
         self.assertIn("GeoSocial Bandeja.lnk", uninstaller)
+
+
+
+    def test_start_shortcuts_open_browser_from_interactive_user_session(self):
+        installer = self.read("scripts/windows/instalar-geosocial.ps1")
+        opener = self.read("scripts/windows/abrir-geosocial.ps1")
+        self.assertIn("$Shortcut.TargetPath = $PowerShellExe", installer)
+        self.assertIn("$OpenScript", installer)
+        self.assertIn("Start-ScheduledTask -TaskName $TaskName", opener)
+        self.assertIn("Start-Process $Url", opener)
+
+    def test_installer_offers_optional_start_now(self):
+        setup = self.read("GeoSocial-Setup.iss")
+        bootstrap = self.read("scripts/windows/instalador-inno-bootstrap.ps1")
+        self.assertIn("Iniciar GeoSocial al finalizar la instalación y abrir el navegador", setup)
+        self.assertIn("-StartNow", setup)
+        self.assertIn("Start-ScheduledTask -TaskName 'GeoSocial-Iniciar'", bootstrap)
+        self.assertIn("Start-Process 'http://127.0.0.1:8000'", bootstrap)
+
+    def test_noninteractive_installer_opens_private_lan_firewall_rule(self):
+        installer = self.read("scripts/windows/instalar-geosocial.ps1")
+        bootstrap = self.read("scripts/windows/instalador-inno-bootstrap.ps1")
+        self.assertIn("if ($NonInteractive)", installer)
+        self.assertIn("$FirewallAnswer = 'S'", installer)
+        self.assertIn("-Profile Private", installer)
+        self.assertNotIn("-SkipFirewallPrompt", bootstrap)
+
+    def test_tray_controller_logs_startup_and_is_started_after_install(self):
+        tray = self.read("scripts/windows/geosocial-bandeja.ps1")
+        bootstrap = self.read("scripts/windows/instalador-inno-bootstrap.ps1")
+        self.assertIn("bandeja.log", tray)
+        self.assertIn("NotifyIcon marcado como visible", tray)
+        self.assertIn("geosocial-bandeja.ps1", bootstrap)
+        self.assertIn("-STA -WindowStyle Hidden", bootstrap)
 
     def test_firewall_rule_is_removed_only_if_installer_created_it(self):
         installer = self.read("scripts/windows/instalar-geosocial.ps1")

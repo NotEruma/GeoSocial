@@ -33,6 +33,20 @@ Source: "{#SourceDir}\*"; DestDir: "{tmp}\GeoSocial-Payload"; \
     Excludes: ".git\*,.venv\*,__pycache__\*,*.pyc,*.pyo,.pytest_cache\*,.mypy_cache\*,dist\*,build\*,.env,seguridad\Credenciales-iniciales.txt,runtime\postgresql\data\*"
 
 [Code]
+var
+  StartNowPage: TInputOptionWizardPage;
+
+procedure InitializeWizard;
+begin
+  StartNowPage := CreateInputOptionPage(wpReady,
+    'Inicio de GeoSocial',
+    'Puedes iniciar GeoSocial ahora mismo.',
+    'Selecciona si deseas iniciar el servidor y abrir el navegador al terminar la instalación:',
+    False, False);
+  StartNowPage.Add('Iniciar GeoSocial al finalizar la instalación y abrir el navegador');
+  StartNowPage.Values[0] := False;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
@@ -45,6 +59,8 @@ begin
     WizardForm.Update;
     BootstrapPath := ExpandConstant('{tmp}\GeoSocial-Payload\scripts\windows\instalador-inno-bootstrap.ps1');
     Parameters := '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + BootstrapPath + '"';
+    if StartNowPage.Values[0] then
+      Parameters := Parameters + ' -StartNow';
     if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Parameters,
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       RaiseException('No se pudo iniciar el motor de instalación de GeoSocial.');

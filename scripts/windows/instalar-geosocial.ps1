@@ -20,6 +20,7 @@ $TaskKill = Join-Path $env:WINDIR "System32\schtasks.exe"
 $StartTaskName = "GeoSocial-Iniciar"
 $StopTaskName = "GeoSocial-Detener"
 $StartScript = Join-Path $ScriptsRoot "iniciar-geosocial.ps1"
+$OpenScript = Join-Path $ScriptsRoot "abrir-geosocial.ps1"
 $StopScript = Join-Path $ScriptsRoot "detener-geosocial.ps1"
 $DbInitializer = Join-Path $ScriptsRoot "inicializar-base-datos.ps1"
 $FirewallRuleName = "GeoSocial-API-TCP-8000"
@@ -54,6 +55,7 @@ function Assert-RequiredSourceFiles {
         (Join-Path $SourceRoot "Database\GeosocialDB.sql"),
         (Join-Path $SourceRoot "scripts\crear_admin.py"),
         (Join-Path $SourceRoot "scripts\windows\iniciar-geosocial.ps1"),
+        (Join-Path $SourceRoot "scripts\windows\abrir-geosocial.ps1"),
         (Join-Path $SourceRoot "scripts\windows\detener-geosocial.ps1"),
         (Join-Path $SourceRoot "scripts\windows\inicializar-base-datos.ps1"),
         (Join-Path $SourceRoot "scripts\windows\generar-credenciales.ps1"),
@@ -194,8 +196,14 @@ function New-GeoSocialShortcut {
 
     $Shell = New-Object -ComObject WScript.Shell
     $Shortcut = $Shell.CreateShortcut($ShortcutPath)
-    $Shortcut.TargetPath = $TaskKill
-    $Shortcut.Arguments = "/Run /TN `"\$TaskName`""
+    if ($TaskName -eq $StartTaskName) {
+        $Shortcut.TargetPath = $PowerShellExe
+        $Shortcut.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$OpenScript`""
+    }
+    else {
+        $Shortcut.TargetPath = $TaskKill
+        $Shortcut.Arguments = "/Run /TN `"\$TaskName`""
+    }
     $Shortcut.WorkingDirectory = $ApplicationRoot
     $Shortcut.Description = $Description
     $Shortcut.IconLocation = "$env:SystemRoot\System32\shell32.dll, 44"
@@ -253,7 +261,7 @@ try {
         throw "Robocopy no pudo copiar el proyecto. Código: $CopyExitCode"
     }
 
-    foreach ($Required in @($StartScript, $StopScript, $DbInitializer)) {
+    foreach ($Required in @($StartScript, $OpenScript, $StopScript, $DbInitializer)) {
         if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
             throw "No se encontró el archivo copiado: $Required"
         }
@@ -373,13 +381,22 @@ try {
     Write-Host ""
     Write-Host "=== 7. CONFIGURACION DEL FIREWALL ==="
 
-    if (-not $SkipFirewallPrompt) {
+    if ($NonInteractive) {
+        # El instalador gráfico no debe dejar el acceso LAN bloqueado por omitir un prompt.
+        $FirewallAnswer = 'S'
+        Write-Host "Se habilitarán conexiones entrantes a GeoSocial por TCP 8000 en redes privadas."
+    }
+    elseif (-not $SkipFirewallPrompt) {
         $FirewallAnswer = Read-Host "¿Permitir conexiones entrantes a GeoSocial por TCP 8000 en redes privadas? (S/N)"
+    }
+    else {
+        $FirewallAnswer = 'N'
+    }
 
-        if ($FirewallAnswer -match '^(S|SI|Y|YES)$') {
-            $ExistingRule = Get-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
-            if (-not $ExistingRule) {
-                New-NetFirewallRule `
+    if ($FirewallAnswer -match '^(S|SI|Y|YES)$') {
+        $ExistingRule = Get-NetFirewallRule -Name $FirewallRuleName -ErrorAction SilentlyContinue
+        if (-not $ExistingRule) {
+            New-NetFirewallRule `
                     -Name $FirewallRuleName `
                     -DisplayName "GeoSocial - API TCP 8000 (red privada)" `
                     -Direction Inbound `
@@ -394,18 +411,14 @@ try {
                     "Created by GeoSocial installer`r`n",
                     [System.Text.UTF8Encoding]::new($false)
                 )
-                Write-Host "Se creó la regla de firewall privada y se registró su propiedad."
-            }
-            else {
-                Write-Host "Ya existe una regla con ese nombre; se dejó intacta y no se asumió su propiedad."
-            }
+            Write-Host "Se creó la regla de firewall privada y se registró su propiedad."
         }
         else {
-            Write-Host "No se creó ninguna regla de firewall."
+            Write-Host "Ya existe una regla con ese nombre; se dejó intacta y no se asumió su propiedad."
         }
     }
     else {
-        Write-Host "Se omitió la pregunta de firewall; no se creó ninguna regla."
+        Write-Host "Se omitió la creación de la regla de firewall."
     }
 
     $InstallCompleted = $true

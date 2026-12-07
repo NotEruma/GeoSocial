@@ -1,10 +1,29 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 # Controlador de GeoSocial en la bandeja del sistema de Windows.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+$TrayLogDirectory = Join-Path $env:LOCALAPPDATA 'GeoSocial\logs'
+$TrayLogFile = Join-Path $TrayLogDirectory 'bandeja.log'
+New-Item -ItemType Directory -Path $TrayLogDirectory -Force | Out-Null
+function Write-TrayLog([string]$Message) {
+    Add-Content -LiteralPath $TrayLogFile -Value ("{0} {1}" -f (Get-Date -Format o), $Message) -Encoding UTF8
+}
+trap {
+    try { Write-TrayLog ("ERROR: " + ($_ | Out-String)) } catch { }
+    try {
+        [System.Windows.Forms.MessageBox]::Show(
+            "No se pudo iniciar el controlador de GeoSocial. Revisa el registro: $TrayLogFile",
+            'GeoSocial', 'OK', 'Error'
+        ) | Out-Null
+    } catch { }
+    exit 1
+}
+Write-TrayLog 'Iniciando controlador de bandeja.'
+
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Write-TrayLog 'Bibliotecas de Windows Forms cargadas.'
 
 $StartTaskName = 'GeoSocial-Iniciar'
 $StopTaskName = 'GeoSocial-Detener'
@@ -90,6 +109,7 @@ $notify.Icon = [System.Drawing.SystemIcons]::Application
 $notify.Text = 'GeoSocial'
 $notify.ContextMenuStrip = $menu
 $notify.Visible = $true
+Write-TrayLog 'Icono NotifyIcon marcado como visible.'
 $notify.add_DoubleClick({ Start-Process $AppUrl })
 
 $refresh = New-Object System.Windows.Forms.Timer
@@ -136,4 +156,6 @@ $openItem.Enabled = $running
 $ipItem.Text = if ($ips.Count) { ($ips | ForEach-Object { "http://${_}:$ApiPort" }) -join ' | ' } else { 'No hay IP privada activa detectada' }
 $copyItem.Enabled = [bool]$ips.Count
 
+Write-TrayLog 'Iniciando bucle de mensajes de Windows Forms.'
 [System.Windows.Forms.Application]::Run()
+Write-TrayLog 'El bucle de mensajes terminó.'
