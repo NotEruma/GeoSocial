@@ -191,8 +191,31 @@ function New-GeoSocialShortcut {
         [Parameter(Mandatory = $true)][string]$Description
     )
 
-    if (Test-Path -LiteralPath $ShortcutPath) {
-        throw "Ya existe un acceso directo en '$ShortcutPath'. No se sobrescribirá."
+    if (Test-Path -LiteralPath $ShortcutPath -PathType Leaf) {
+        # Permite recuperar accesos directos residuales de instalaciones anteriores,
+        # pero nunca reemplaza un acceso directo que no pertenezca a GeoSocial.
+        $ExistingShell = New-Object -ComObject WScript.Shell
+        $ExistingShortcut = $ExistingShell.CreateShortcut($ShortcutPath)
+        if ($TaskName -eq $StartTaskName) {
+            $IsManagedExistingShortcut = (
+                $ExistingShortcut.TargetPath -ieq $PowerShellExe -and
+                $ExistingShortcut.Arguments.IndexOf($OpenScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
+            )
+        }
+        else {
+            $IsManagedExistingShortcut = (
+                $ExistingShortcut.TargetPath -ieq $TaskKill -and
+                $ExistingShortcut.Arguments -like "*/TN *\$TaskName*"
+            )
+        }
+
+        if ($IsManagedExistingShortcut) {
+            Remove-Item -LiteralPath $ShortcutPath -Force -ErrorAction Stop
+            Write-Host "Se retiró un acceso directo residual de GeoSocial: $ShortcutPath"
+        }
+        else {
+            throw "Ya existe un acceso directo ajeno a GeoSocial en '$ShortcutPath'. No se modificará."
+        }
     }
 
     $Shell = New-Object -ComObject WScript.Shell
@@ -365,13 +388,25 @@ try {
         -Description "Detiene GeoSocial y PostgreSQL de forma controlada."
 
     $TrayShortcutPath = Join-Path $CommonStartup "GeoSocial Bandeja.lnk"
-    if (Test-Path -LiteralPath $TrayShortcutPath) {
-        throw "Ya existe un acceso directo de bandeja en '$TrayShortcutPath'. No se sobrescribirá."
+    $TrayScript = Join-Path $ScriptsRoot "geosocial-bandeja.ps1"
+    if (Test-Path -LiteralPath $TrayShortcutPath -PathType Leaf) {
+        $ExistingTrayShell = New-Object -ComObject WScript.Shell
+        $ExistingTrayShortcut = $ExistingTrayShell.CreateShortcut($TrayShortcutPath)
+        $IsManagedTrayShortcut = (
+            $ExistingTrayShortcut.TargetPath -ieq $PowerShellExe -and
+            $ExistingTrayShortcut.Arguments.IndexOf($TrayScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
+        )
+        if ($IsManagedTrayShortcut) {
+            Remove-Item -LiteralPath $TrayShortcutPath -Force -ErrorAction Stop
+            Write-Host "Se retiró un acceso directo residual de GeoSocial: $TrayShortcutPath"
+        }
+        else {
+            throw "Ya existe un acceso directo de bandeja ajeno a GeoSocial en '$TrayShortcutPath'. No se modificará."
+        }
     }
     $TrayShell = New-Object -ComObject WScript.Shell
     $TrayShortcut = $TrayShell.CreateShortcut($TrayShortcutPath)
     $TrayShortcut.TargetPath = $PowerShellExe
-    $TrayScript = Join-Path $ScriptsRoot "geosocial-bandeja.ps1"
     $TrayShortcut.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$TrayScript`""
     $TrayShortcut.WorkingDirectory = $ApplicationRoot
     $TrayShortcut.Description = "Control de GeoSocial desde la bandeja del sistema."

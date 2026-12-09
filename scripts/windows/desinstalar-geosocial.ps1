@@ -93,13 +93,28 @@ function Remove-GeoSocialShortcuts {
             $ExpectedTrayScript = Join-Path $ApplicationRoot "scripts\windows\geosocial-bandeja.ps1"
             $IsManagedShortcut = ($Shortcut.TargetPath -like '*\powershell.exe' -and $Shortcut.Arguments -like "*`"$ExpectedTrayScript`"*")
         }
+        elseif ($ShortcutPath -ieq (Join-Path $Menu "Iniciar GeoSocial.lnk") -or
+                $ShortcutPath -ieq (Join-Path $CommonDesktop "Iniciar GeoSocial.lnk")) {
+            # El acceso directo de inicio ejecuta abrir-geosocial.ps1 mediante PowerShell;
+            # no apunta a schtasks.exe como el acceso directo de detención.
+            $ExpectedOpenScript = Join-Path $ApplicationRoot "scripts\windows\abrir-geosocial.ps1"
+            $PowerShellExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+            $IsManagedShortcut = (
+                $Shortcut.TargetPath -ieq $PowerShellExe -and
+                $Shortcut.Arguments.IndexOf($ExpectedOpenScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
+            )
+        }
         else {
-            $ExpectedTask = if ($ShortcutPath -match 'Iniciar GeoSocial\.lnk$') { '\GeoSocial-Iniciar' } else { '\GeoSocial-Detener' }
-            $IsManagedShortcut = ($Shortcut.TargetPath -ieq $TaskSchedulerExe -and $Shortcut.Arguments -like "*/TN *$ExpectedTask*")
+            $ExpectedTask = '\GeoSocial-Detener'
+            $IsManagedShortcut = (
+                $Shortcut.TargetPath -ieq $TaskSchedulerExe -and
+                $Shortcut.Arguments -like "*/TN *$ExpectedTask*"
+            )
         }
 
         if ($IsManagedShortcut) {
-            Remove-Item -LiteralPath $ShortcutPath -Force
+            Remove-Item -LiteralPath $ShortcutPath -Force -ErrorAction Stop
+            Write-Host "Acceso directo de GeoSocial eliminado: $ShortcutPath"
         }
         else {
             Write-Warning "Se conservó un acceso directo que no coincide con GeoSocial: $ShortcutPath"
